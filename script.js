@@ -3,6 +3,8 @@
 const projects=Array.isArray(window.PORTFOLIO_PROJECTS)?window.PORTFOLIO_PROJECTS:[];
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const pad=n=>String(n+1).padStart(2,"0");
+// 첫 화면·목록에는 가벼운 썸네일(thumb)을 쓰고, 원본(cover)은 상세 화면에서만 불러옵니다.
+const thumb=p=>p.thumb||p.cover;
 const viewport=$("#canvas-viewport"),world=$("#canvas-world"),canvas=$("#project-canvas");
 const intro=$("#intro"),pile=$("#intro-pile"),prompt=$("#intro-prompt"),skip=$("#intro-skip");
 const overlay=$("#project-overlay"),overlayContent=$("#overlay-content"),overlayNumber=$("#overlay-number"),overlayClose=$("#overlay-close");
@@ -11,8 +13,8 @@ const defaultCanvas=[{x:520,y:420,size:"hero",rotation:-1.5},{x:1760,y:330,size:
 function titleHTML(p){return `${p.title}${p.subtitle?`<span>${p.subtitle}</span>`:""}`}
 function safeImage(img){img.addEventListener("error",()=>{const box=img.parentElement;img.remove();box.classList.add("image-missing");box.setAttribute("data-message","IMAGE NOT AVAILABLE")},{once:true})}
 function renderProjects(){
- canvas.innerHTML=projects.map((p,i)=>`<article class="canvas-item"><button type="button" data-project="${p.id}" aria-label="Open ${p.title} project"><p class="grid-number">${pad(i)}</p><div class="grid-frame"><div class="canvas-image"><img src="${p.cover}" alt="${p.coverAlt||p.title}" decoding="async"></div></div><div class="canvas-meta"><h2>${titleHTML(p)}</h2><p class="side">${p.category}<br>${p.year}</p><p class="grid-view">VIEW PROJECT →</p></div></button></article>`).join("");
- $("#mobile-projects").innerHTML=projects.map((p,i)=>`<article class="mobile-item"><div class="mobile-heading"><p>${pad(i)}</p><h2>${titleHTML(p)}</h2><p>${p.year}</p></div><button class="mobile-thumb" type="button" data-project="${p.id}" aria-label="Open ${p.title} project"><img src="${p.cover}" alt="${p.coverAlt||p.title}" loading="lazy" decoding="async"></button><p class="mobile-category">${p.category}</p></article>`).join("");
+ canvas.innerHTML=projects.map((p,i)=>`<article class="canvas-item"><button type="button" data-project="${p.id}" aria-label="Open ${p.title} project"><p class="grid-number">${pad(i)}</p><div class="grid-frame"><div class="canvas-image"><img src="${thumb(p)}" alt="${p.coverAlt||p.title}" decoding="async"></div></div><div class="canvas-meta"><h2>${titleHTML(p)}</h2><p class="side">${p.category}<br>${p.year}</p><p class="grid-view">VIEW PROJECT →</p></div></button></article>`).join("");
+ $("#mobile-projects").innerHTML=projects.map((p,i)=>`<article class="mobile-item"><div class="mobile-heading"><p>${pad(i)}</p><h2>${titleHTML(p)}</h2><p>${p.year}</p></div><button class="mobile-thumb" type="button" data-project="${p.id}" aria-label="Open ${p.title} project"><img src="${thumb(p)}" alt="${p.coverAlt||p.title}" loading="lazy" decoding="async"></button><p class="mobile-category">${p.category}</p></article>`).join("");
  $$(`img`,canvas).concat($$("#mobile-projects img")).forEach(safeImage);renderMinimap();renderArchive();
 }
 function initialCamera(){camera={x:0,y:0,scale:1};world.style.transform="none"}
@@ -29,7 +31,7 @@ function beginIntro(){
    const x=[-.85,.55,-.38,.8,0,-.65,.35,0][i%8]*spread-width/2;
    const y=-Math.min(innerHeight*.28,220)-i*16;
    const r=[-6,5,-3,6,-1,3,-4,2][i%8],tilt=[57,53,49,46,42,40,38,36][i%8];
-   return `<div class="intro-card falling" style="width:${width}px;--delay:${.8+i*.45}s;--duration:${1.35+(i%3)*.12}s;--start-x:${x*1.2}px;--start-r:${r}deg;--pile-x:${x}px;--pile-y:${y}px;--pile-r:${r}deg;--pile-tilt:${tilt}deg;z-index:${i+1}"><img src="${p.cover}" alt=""></div>`
+   return `<div class="intro-card falling" style="width:${width}px;--delay:${.8+i*.45}s;--duration:${1.35+(i%3)*.12}s;--start-x:${x*1.2}px;--start-r:${r}deg;--pile-x:${x}px;--pile-y:${y}px;--pile-r:${r}deg;--pile-tilt:${tilt}deg;z-index:${i+1}"><img src="${thumb(p)}" alt="" decoding="async"></div>`
  }).join("");
  introTimer=setTimeout(()=>{introState="WAITING";intro.classList.add("waiting")},900+projects.slice(0,8).length*420+1250);
 }
@@ -65,7 +67,7 @@ function projectDescription(p){
 function openProject(p){
  hidePreview();
  const i=projects.indexOf(p),next=projects[(i+1)%projects.length];lastFocus=document.activeElement;sessionStorage.setItem("canvasState",JSON.stringify(camera));overlayNumber.textContent=`${pad(i)} / ${String(projects.length).padStart(2,"0")}`;
- overlayContent.innerHTML=`<header class="detail-head"><h1 id="overlay-title">${p.title}${p.subtitle?`<span>${p.subtitle}</span>`:""}</h1><dl class="detail-facts"><div><dt>YEAR</dt><dd>${p.date||p.year}</dd></div><div><dt>TYPE</dt><dd>${p.category}</dd></div>${p.award?`<div><dt>AWARD</dt><dd>${p.award}</dd></div>`:""}${p.participation?`<div><dt>ENTRY</dt><dd>${p.participation}</dd></div>`:""}<div><dt>TOOLS</dt><dd>${(p.tools||[]).join("<br>")}</dd></div>${p.bgm?`<div><dt>BGM</dt><dd>${p.bgm}</dd></div>`:""}</dl></header><div class="detail-cover"><img src="${p.cover}" alt="${p.coverAlt||p.title}"></div>${projectDescription(p)}<div class="detail-gallery" style="--detail-width:${p.detailFullBleed?"100%":p.detailWidth||"100%"}">${p.video?`<video controls playsinline preload="metadata" poster="${p.cover}"><source src="${p.video}" type="video/mp4"></video>`:""}${(p.images||[]).map((src,n)=>`<img src="${src}" alt="${p.title} project image ${n+1}" loading="lazy" decoding="async">`).join("")}</div><button class="next-project" type="button" data-project="${next.id}"><span>NEXT PROJECT</span><strong>${next.title} →</strong></button>`;
+ overlayContent.innerHTML=`<header class="detail-head"><h1 id="overlay-title">${p.title}${p.subtitle?`<span>${p.subtitle}</span>`:""}</h1><dl class="detail-facts"><div><dt>YEAR</dt><dd>${p.date||p.year}</dd></div><div><dt>TYPE</dt><dd>${p.category}</dd></div>${p.award?`<div><dt>AWARD</dt><dd>${p.award}</dd></div>`:""}${p.participation?`<div><dt>ENTRY</dt><dd>${p.participation}</dd></div>`:""}<div><dt>TOOLS</dt><dd>${(p.tools||[]).join("<br>")}</dd></div>${p.bgm?`<div><dt>BGM</dt><dd>${p.bgm}</dd></div>`:""}</dl></header><div class="detail-cover"><img src="${p.cover}" alt="${p.coverAlt||p.title}"></div>${projectDescription(p)}<div class="detail-gallery" style="--detail-width:${p.detailFullBleed?"100%":p.detailWidth||"100%"}">${p.video?`<video controls playsinline preload="none" poster="${thumb(p)}"><source src="${p.video}" type="video/mp4"></video>`:""}${(p.images||[]).map((src,n)=>`<img src="${src}" alt="${p.title} project image ${n+1}" loading="lazy" decoding="async">`).join("")}</div><button class="next-project" type="button" data-project="${next.id}"><span>NEXT PROJECT</span><strong>${next.title} →</strong></button>`;
  overlay.hidden=false;document.body.style.overflow="hidden";overlay.scrollTop=0;setTimeout(()=>overlayClose.focus(),0);$$("img",overlayContent).forEach(safeImage);document.title=`${p.title} — KIM HEERIN`;
 }
 function closeProject(){overlay.hidden=true;overlayContent.innerHTML="";document.body.style.overflow="";document.title="KIM HEERIN — Visual Archive";lastFocus?.focus()}
@@ -74,7 +76,7 @@ function closePanels(){$$(`.side-panel`).forEach(p=>p.hidden=true);document.body
 const preview=document.createElement("aside");preview.className="preview-sheet";preview.setAttribute("aria-hidden","true");document.body.append(preview);
 let previewTimer;
 function hidePreview(){clearTimeout(previewTimer);preview.classList.remove("visible");document.body.classList.remove("previewing")}
-function showPreview(p){if(introState!=="READY"||!overlay.hidden||!matchMedia("(pointer:fine)").matches)return;preview.innerHTML=`<p>${pad(projects.indexOf(p))}</p><h2>${p.title}</h2><img src="${p.cover}" alt=""><small>${p.category}<br>${p.year}</small><footer>VIEW PROJECT →</footer>`;preview.classList.add("visible");document.body.classList.add("previewing")}
+function showPreview(p){if(introState!=="READY"||!overlay.hidden||!matchMedia("(pointer:fine)").matches)return;preview.innerHTML=`<p>${pad(projects.indexOf(p))}</p><h2>${p.title}</h2><img src="${thumb(p)}" alt=""><small>${p.category}<br>${p.year}</small><footer>VIEW PROJECT →</footer>`;preview.classList.add("visible");document.body.classList.add("previewing")}
 document.addEventListener("pointerover",e=>{const target=e.target.closest("[data-project]");if(!target||canvas.contains(target)||target.contains(e.relatedTarget))return;hidePreview();const p=projects.find(p=>p.id===target.dataset.project);if(p)previewTimer=setTimeout(()=>showPreview(p),420)});
 document.addEventListener("pointerout",e=>{const target=e.target.closest("[data-project]");if(target&&!target.contains(e.relatedTarget))hidePreview()});
 renderProjects();initialCamera();beginIntro();

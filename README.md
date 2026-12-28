@@ -52,6 +52,7 @@
 
 - 대표 이미지 교체: 기존 `cover.jpg`를 같은 이름으로 교체
 - 상세 이미지 추가: `images` 배열에 경로 추가
+- 썸네일: 첫 화면이 빨리 뜨도록 `images/thumbs/프로젝트id.webp`(긴 변 1200px)를 만들고 `thumb:`에 경로를 적습니다. 없으면 `cover`가 대신 쓰입니다.
 - 영상 추가: `video: "videos/project06.mp4"`
 - 영상이 없을 때: `video: null`
 
