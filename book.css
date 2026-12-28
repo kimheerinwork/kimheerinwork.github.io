@@ -104,3 +104,7 @@
 .info-contact{background:#f1efe9}
 .info-lines{position:absolute;left:8%;top:9%;font:400 10px/1.6 var(--mono);color:#3d564d}
 @media(hover:hover){.info-cell:hover .pocket-print{transform:translateY(-3.5%) rotate(-1.2deg)}}
+
+/* 수상작 스티커 */
+.award-badge{position:absolute;z-index:3;right:-7%;top:-7%;width:36%;aspect-ratio:1;display:grid;place-content:center;justify-items:center;gap:1px;border-radius:50%;background:#b8d1c8;box-shadow:0 2px 6px #283c3459;color:#16211d;font:700 clamp(9px,.95vw,13px)/1.1 "Pretendard",var(--sans);letter-spacing:-.03em;transform:rotate(12deg);outline:1.5px dashed #16211d;outline-offset:-5px}
+.award-badge small{font:400 7px var(--mono);letter-spacing:.1em}

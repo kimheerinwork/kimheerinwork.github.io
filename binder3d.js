@@ -12,7 +12,7 @@ function supported() {
 }
 if (book && dom && supported()) {
   // 타이틀 카드·이름표 글자를 캔버스에 그리기 전에 글꼴을 먼저 불러옴(최대 1.5초 대기)
-  const wait = document.fonts?.load ? Promise.all([document.fonts.load('800 80px Pretendard', 'KIM HEERIN'), document.fonts.load('600 40px Pretendard', '공모전작 개인작'), document.fonts.load('italic 400 80px "Instrument Serif"', 'Say hello.'), document.fonts.load('400 24px "DM Mono"', '01')]).catch(() => {}) : Promise.resolve();
+  const wait = document.fonts?.load ? Promise.all([document.fonts.load('800 80px Pretendard', 'KIM HEERIN'), document.fonts.load('600 40px Pretendard', '공모전작 개인작'), document.fonts.load('700 40px Pretendard', '최우수상 입상'), document.fonts.load('italic 400 80px "Instrument Serif"', 'Say hello.'), document.fonts.load('400 24px "DM Mono"', '01')]).catch(() => {}) : Promise.resolve();
   Promise.race([wait, new Promise(r => setTimeout(r, 1500))]).then(init);
 }
 
@@ -23,7 +23,7 @@ function init() {
     label: [...(sheet.querySelector(".sheet-label")?.childNodes || [])].map(n => n.textContent.trim()).filter(Boolean).join("   "),
     cells: [...sheet.querySelectorAll(".pocket-cell")].map(cell => {
       const id = cell.dataset.project; const p = projects.find(x => x.id === id);
-      if (id) return { id, p, el: cell, no: cell.querySelector(".cell-label b")?.textContent || "", caption: cell.dataset.short || p?.title || "" };
+      if (id) return { id, p, el: cell, award: cell.dataset.award || "", no: cell.querySelector(".cell-label b")?.textContent || "", caption: cell.dataset.short || p?.title || "" };
       if (cell.dataset.info) return { info: cell.dataset.info, el: cell, no: "", caption: `${cell.dataset.title} · ${cell.dataset.ko}`, name: cell.dataset.title, ko: cell.dataset.ko };
       return { title: true };
     })
@@ -151,7 +151,7 @@ function init() {
   const leaf = new THREE.Group(); binder.add(leaf);                       // 왼쪽(넘어가는 쪽)
   const right = new THREE.Group(); binder.add(right);
   coverHalf(-1, leaf); coverHalf(1, right);
-  const photos = []; const pickables = []; const labels = [];
+  const photos = []; const pickables = []; const labels = []; const stickers = [];
   const loader = new THREE.TextureLoader();
   const sheetMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .42, depthWrite: false });
   const printMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });   // 뒤에서 보면 사진 뒷면(흰색)
@@ -184,6 +184,18 @@ function init() {
     x.fillStyle = "#16171c"; x.font = fTx; x.fillText(text, 20 + wNo, H / 2 + 2);
     let pw = .125 * w / H, ph = .125; if (pw > .94) { ph *= .94 / pw; pw = .94; }
     const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshBasicMaterial({ map: tex(c), transparent: true, depthWrite: false })); m.userData.w = pw; return m;
+  }
+  function awardSticker(text) {   // 수상작 표시: 톱니 모양 민트 스티커
+    const c = cnv(256, 256), x = c.getContext("2d"), n = 22;
+    x.translate(128, 128); x.beginPath();
+    for (let i = 0; i < n * 2; i++) { const r = i % 2 ? 108 : 122, a = i / (n * 2) * Math.PI * 2; x[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r); }
+    x.closePath(); x.shadowColor = "rgba(40,60,52,.35)"; x.shadowBlur = 8; x.shadowOffsetY = 3; x.fillStyle = "#b8d1c8"; x.fill(); x.shadowColor = "transparent";
+    x.beginPath(); x.arc(0, 0, 92, 0, 7); x.strokeStyle = "#16211d"; x.lineWidth = 2.5; x.setLineDash([3, 6]); x.stroke(); x.setLineDash([]);
+    x.fillStyle = "#16211d"; x.textAlign = "center"; x.textBaseline = "middle";
+    x.font = `500 22px ${MONO}`; x.fillText("AWARD", 0, -38);
+    let fs = 52; x.font = `700 ${fs}px ${FONT}`; const w = x.measureText(text).width; if (w > 150) { fs = Math.floor(fs * 150 / w); x.font = `700 ${fs}px ${FONT}`; }
+    x.fillText(text, 0, 12);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(.36, .36), new THREE.MeshBasicMaterial({ map: tex(c), transparent: true, depthWrite: false })); m.renderOrder = 9; return m;
   }
   function infoTexture(cell) {   // 소개·연락처 카드 그림
     const c = cnv(512, 512), x = c.getContext("2d"), t = tex(c);
@@ -230,6 +242,7 @@ function init() {
           mat.map = t; mat.color.set(0xffffff); mat.needsUpdate = true; dirty();
         });
       }
+      if (cell.award) { const st = awardSticker(cell.award); st.position.set(S / 2 - .05, S / 2 - .05, .045); st.rotation.z = -.2; /* 비닐 위에 붙여 또렷하게 */ card.add(st); st.userData.item = null; stickers.push(st); }
       // 항상 보이는 이름표(번호·제목): 비닐 위에 붙인 라벨 스티커처럼
       const cap = captionPlane(cell.no, cell.caption); cap.position.set(0, -.428, .05); cap.renderOrder = 8; spin.add(cap);
       const item = { id: cell.id, p: cell.p, el: cell.el, cell, cap, holder, spin, card, baseY, img, sheet: s.key, lift: 0, hover: false, dim: 1, shadow: sh };
@@ -344,7 +357,7 @@ function init() {
   function setHover(item, e) {
     if (hovered !== item) { if (hovered) hovered.hover = false; hovered = item; if (item) item.hover = true; canvas.style.cursor = item ? "pointer" : ""; dirty(); }
     if (item && item.cell?.info && e && e.pointerType === "mouse") { tip.innerHTML = `${item.cell.name}<small>${item.cell.ko} →</small>`; tip.style.transform = `translate(${e.clientX + 18}px,${e.clientY + 18}px)`; tip.classList.add("on"); }
-    else if (item && !item.tab && e && e.pointerType === "mouse") { tip.innerHTML = `<b>${String(photos.filter(p => p.sheet === item.sheet).indexOf(item) + 1).padStart(2, "0")}</b>${item.p?.title || ""}<small>${item.p?.category || ""} · ${item.p?.year || ""} — 눌러서 보기</small>`; tip.style.transform = `translate(${e.clientX + 18}px,${e.clientY + 18}px)`; tip.classList.add("on"); }
+    else if (item && !item.tab && e && e.pointerType === "mouse") { tip.innerHTML = `<b>${String(photos.filter(p => p.sheet === item.sheet).indexOf(item) + 1).padStart(2, "0")}</b>${item.p?.title || ""}<small>${item.p?.award ? item.p.award + " · " : ""}${item.p?.category || ""} · ${item.p?.year || ""} — 눌러서 보기</small>`; tip.style.transform = `translate(${e.clientX + 18}px,${e.clientY + 18}px)`; tip.classList.add("on"); }
     else tip.classList.remove("on");
   }
   const ready = () => document.body.classList.contains("ready") && open === 1;

@@ -178,3 +178,6 @@ h1,h2,h3{text-wrap:balance}p{text-wrap:pretty}
 /* 프로필: 민트 톤 */
 .about-profile{width:100%;max-width:440px;justify-self:center;padding:38px 0 0;border-radius:3px;background:linear-gradient(180deg,#e9f3ee,#d2e6dd);overflow:hidden}
 .about-profile img{max-width:none;width:74%}
+
+/* 아카이브 목록의 수상 표시 */
+.award-chip{display:inline-block;margin-left:14px;padding:5px 11px 4px;border-radius:999px;background:var(--mint);color:#16211d;font:600 12px var(--sans);font-style:normal;letter-spacing:-.01em;vertical-align:middle;transform:translateY(-.15em)}

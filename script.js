@@ -18,8 +18,10 @@ const groupOf=p=>p.group||((p.award||p.participation)?"contest":"personal");
 const inGroup=key=>projects.filter(p=>groupOf(p)===key);
 // 투명 포켓 바인더: 왼쪽 속지 = 공모전작(첫 칸은 타이틀 카드), 오른쪽 속지 = 개인작. 사진은 포켓 한 칸에 한 장씩 꽂힙니다.
 const shortTitle=p=>p.short||p.title.split(" — ")[0];
+// 수상작 스티커에 쓸 짧은 이름: awardShort가 없으면 award의 마지막 낱말(예: "최우수상", "입상")
+const awardShort=p=>p.award?(p.awardShort||p.award.trim().split(/\s+/).pop()):"";
 // 포켓 한 칸: 사진 + 항상 보이는 이름표(번호·제목)
-function cellHTML(p,i){return `<button type="button" class="pocket-cell" data-project="${p.id}" data-short="${shortTitle(p)}" aria-label="${p.title} 작품 보기"><span class="pocket-print"><span class="stack-card" data-id="${p.id}"><img src="${thumb(p)}" alt="${p.coverAlt||p.title}" decoding="async"${p.coverPosition?` style="object-position:${p.coverPosition}"`:""}></span></span><span class="cell-label"><b>${pad(i)}</b>${shortTitle(p)}</span></button>`}
+function cellHTML(p,i){return `<button type="button" class="pocket-cell" data-project="${p.id}" data-short="${shortTitle(p)}"${p.award?` data-award="${awardShort(p)}"`:""} aria-label="${p.title} 작품 보기${p.award?` (${p.award})`:""}"><span class="pocket-print">${p.award?`<span class="award-badge"><small>AWARD</small>${awardShort(p)}</span>`:""}<span class="stack-card" data-id="${p.id}"><img src="${thumb(p)}" alt="${p.coverAlt||p.title}" decoding="async"${p.coverPosition?` style="object-position:${p.coverPosition}"`:""}></span></span><span class="cell-label"><b>${pad(i)}</b>${shortTitle(p)}</span></button>`}
 // 소개·연락처도 바인더 안의 카드로: 누르면 해당 화면이 열립니다.
 const INFO_CARDS=[{panel:"about-panel",kind:"about",title:"ABOUT",ko:"소개 보기"},{panel:"contact-panel",kind:"contact",title:"CONTACT",ko:"연락처 보기"}];
 function infoHTML(c){return `<button type="button" class="pocket-cell info-cell" data-panel="${c.panel}" data-info="${c.kind}" data-title="${c.title}" data-ko="${c.ko}" aria-label="${c.ko}"><span class="pocket-print info-card info-${c.kind}">${c.kind==="about"?`<img src="images/heerin-profile-mint.webp" alt="" loading="lazy" decoding="async">`:`<span class="info-lines">kimheerin.work@gmail.com<br>@kimheerin.archive</span>`}<strong>${c.title}</strong><small>${c.ko} →</small></span></button>`}
@@ -84,7 +86,7 @@ function finishIntro(immediate=false){
 }
 // 아카이브 필터: 전체 / 공모전작 / 개인작
 function renderArchive(){const f=[["ALL","ALL",projects.length],...GROUPS.map(g=>[g.key,g.ko,inGroup(g.key).length])];$("#archive-filters").innerHTML=f.map(([k,l,n],i)=>`<button type="button" class="${i===0?"active":""}" data-filter="${k}">${l}<small>${String(n).padStart(2,"0")}</small></button>`).join("");filterArchive("ALL")}
-function filterArchive(filter){$("#archive-index").innerHTML=projects.filter(p=>filter==="ALL"||groupOf(p)===filter).map(p=>{const i=projects.indexOf(p);return `<button class="archive-row" type="button" data-project="${p.id}"><span>${pad(i)}</span><strong>${p.title}</strong><span>${p.category}</span><span>${p.year}</span></button>`}).join("")}
+function filterArchive(filter){$("#archive-index").innerHTML=projects.filter(p=>filter==="ALL"||groupOf(p)===filter).map(p=>{const i=projects.indexOf(p);return `<button class="archive-row" type="button" data-project="${p.id}"><span>${pad(i)}</span><strong>${p.title}${p.award?`<em class="award-chip">${awardShort(p)}</em>`:""}</strong><span>${p.category}</span><span>${p.year}</span></button>`}).join("")}
 function paragraphs(text){return (text||"").split("\n\n").map(v=>`<p>${v}</p>`).join("")}
 function projectDescription(p){
  if(!p.sections)return `<div class="detail-description"><p>DESCRIPTION</p><section lang="ko"><h2>한국어 설명</h2>${paragraphs(p.descriptionKo||p.description)}</section><section lang="en"><h2>ENGLISH DESCRIPTION</h2>${paragraphs(p.descriptionEn||p.description)}</section></div>`;

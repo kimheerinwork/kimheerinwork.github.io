@@ -68,6 +68,7 @@
 - 영상 추가: `video: "videos/project06.mp4"`
 - 영상이 없을 때: `video: null`
 - 유튜브 영상: `youtube: "영상ID"` (예: `youtu.be/4DIJ5LapmAk` → `"4DIJ5LapmAk"`). 상세 화면에서 재생 버튼을 누르면 재생됩니다.
+- 수상작: `award: "대회명 상 이름"`을 적으면 상세 화면에 표시되고, 바인더 사진과 아카이브 목록에 스티커가 붙습니다. 스티커 글자는 마지막 낱말(예: 최우수상)이며 `awardShort`로 바꿀 수 있습니다.
 - 바인더 이름표에 쓸 짧은 이름: `short: "YBM BOOSTER"` (없으면 제목의 ` — ` 앞부분)
 
 ## GitHub Pages 배포
