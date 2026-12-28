@@ -158,6 +158,7 @@ window.PORTFOLIO_PROJECTS = [
     tools: ["AI Image Generation / GPT 2.0", "Image Editing / Adobe Photoshop", "Graphic & Layout Design / Adobe Illustrator"],
     cover: "images/dado-cover.jpg",
     thumb: "images/thumbs/dado.webp",
+    coverPosition: "left top",
     coverAlt: "한라수목원 숲과 어우러진 곡선형 목조 힐링 문화공간 DADO",
     images: ["images/dado-cover.jpg", "images/dado-detail.jpg"],
     video: null,
