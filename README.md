@@ -24,6 +24,11 @@
 - 글꼴: 영문 제목 Instrument Serif, 작은 라벨 DM Mono(`fonts/`에 포함), 본문·한글 Pretendard
 - 인트로: 사진이 쌓인 뒤 클릭하면 사진들이 닫힌 바인더 속으로 들어가고, 사진이 꽂힌 채로 바인더가 펼쳐짐
 
+- 화면 전환: 작품은 누른 사진이 커지며, ARCHIVE는 오른쪽에서, ABOUT은 아래에서, CONTACT는 누른 자리에서 퍼지며 열림 (`polish.css`의 "화면마다 다른 들어가는 방식")
+- 소개 화면의 AWARDS & ENTRIES / FIELDS / TOOLS / WORKS는 `projects.js`에서 자동으로 모음 (`award`, `participation`, `category`, `tools`)
+- 연락처(전화·메일·인스타그램 작업 계정·일상 계정)는 `identity.js`의 `contacts`에서 수정
+- 링크 공유용 대표 이미지: `images/og.jpg` (1200×630)
+
 ## 새 프로젝트 추가
 
 1. `images/project06`처럼 새 폴더를 만듭니다.

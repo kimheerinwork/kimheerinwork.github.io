@@ -24,7 +24,7 @@ const awardShort=p=>p.award?(p.awardShort||p.award.trim().split(/\s+/).pop()):""
 function cellHTML(p,i){return `<button type="button" class="pocket-cell" data-project="${p.id}" data-short="${shortTitle(p)}"${p.award?` data-award="${awardShort(p)}"`:""} aria-label="${p.title} 작품 보기${p.award?` (${p.award})`:""}"><span class="pocket-print">${p.award?`<span class="award-badge"><small>AWARD</small>${awardShort(p)}</span>`:""}<span class="stack-card" data-id="${p.id}"><img src="${thumb(p)}" alt="${p.coverAlt||p.title}" decoding="async"${p.coverPosition?` style="object-position:${p.coverPosition}"`:""}></span></span><span class="cell-label"><b>${pad(i)}</b>${shortTitle(p)}</span></button>`}
 // 소개·연락처도 바인더 안의 카드로: 누르면 해당 화면이 열립니다.
 const INFO_CARDS=[{panel:"about-panel",kind:"about",title:"ABOUT",ko:"소개 보기"},{panel:"contact-panel",kind:"contact",title:"CONTACT",ko:"연락처 보기"}];
-function infoHTML(c){return `<button type="button" class="pocket-cell info-cell" data-panel="${c.panel}" data-info="${c.kind}" data-title="${c.title}" data-ko="${c.ko}" aria-label="${c.ko}"><span class="pocket-print info-card info-${c.kind}">${c.kind==="about"?`<img src="images/heerin-profile-mint.webp" alt="" loading="lazy" decoding="async">`:`<span class="info-lines">kimheerin.work@gmail.com<br>@kimheerin.archive</span>`}<strong>${c.title}</strong><small>${c.ko} →</small></span></button>`}
+function infoHTML(c){return `<button type="button" class="pocket-cell info-cell" data-panel="${c.panel}" data-info="${c.kind}" data-title="${c.title}" data-ko="${c.ko}" aria-label="${c.ko}"><span class="pocket-print info-card info-${c.kind}">${c.kind==="about"?`<img src="images/heerin-profile-mint.webp" alt="" loading="lazy" decoding="async">`:`<span class="info-lines">kimheerin.work@gmail.com<br>@kimheerin.archive<br>@h33rin</span>`}<strong>${c.title}</strong><small>${c.ko} →</small></span></button>`}
 function sheetHTML(g,gi){
  const list=inGroup(g.key);
  const title=gi===0?`<div class="pocket-cell title-cell"><div class="pocket-print title-card"><strong>KIM HEERIN</strong><span>VISUAL ARCHIVE<br>2022 — 2026</span><i aria-hidden="true"></i></div></div>`:"";
@@ -55,10 +55,10 @@ function beginIntro(){
    const x=[-.85,.55,-.38,.8,0,-.65,.35,0][i%8]*spread-width/2;
    const y=-Math.min(innerHeight*.24,200)-i*15;
    const r=[-6,5,-3,6,-1,3,-4,2][i%8],tilt=[57,53,49,46,42,40,38,36][i%8];
-   return `<div class="intro-card falling" style="width:${width}px;--delay:${.9+i*.32}s;--duration:${1.35+(i%3)*.12}s;--start-x:${x*1.2}px;--start-r:${r}deg;--pile-x:${x}px;--pile-y:${y}px;--pile-r:${r}deg;--pile-tilt:${tilt}deg;z-index:${i+1}"><img src="${thumb(p)}" alt="" decoding="async"${p.coverPosition?` style="object-position:${p.coverPosition}"`:""}></div>`
+   return `<div class="intro-card falling" style="width:${width}px;--delay:${.9+i*.32}s;--duration:${1.75+(i%3)*.15}s;--flut:${(i%2?-1:1)*(38+i*6)}px;--sx:${(i%2?-1:1)*2.5}px;--sr:${(i%2?1:-1)*(.8+(i%3)*.4)}deg;--sway-d:${4.2+(i%4)*.7}s;--start-x:${x*1.2}px;--start-r:${r}deg;--pile-x:${x}px;--pile-y:${y}px;--pile-r:${r}deg;--pile-tilt:${tilt}deg;z-index:${i+1}"><img src="${thumb(p)}" alt="" decoding="async"${p.coverPosition?` style="object-position:${p.coverPosition}"`:""}></div>`
  }).join("");
  // 왼쪽 아래 카운터: 사진이 다 쌓이면 READY
- const total=900+list.length*320+1300,t0=performance.now(),count=$("#intro-count"),bar=$("#intro-bar"),status=$("#intro-status");
+ const total=900+list.length*320+1750,t0=performance.now(),count=$("#intro-count"),bar=$("#intro-bar"),status=$("#intro-status");
  (function tick(){const k=Math.min(1,(performance.now()-t0)/total);if(count)count.textContent=String(Math.round(k*100)).padStart(3,"0");if(bar)bar.style.transform=`scaleX(${k})`;if(k<1){if(introState==="FALLING")requestAnimationFrame(tick)}else if(status)status.textContent="READY"})();
  introTimer=setTimeout(()=>{introState="WAITING";intro.classList.add("waiting")},total);
 }
@@ -139,7 +139,17 @@ function hidePreview(){clearTimeout(previewTimer);preview.classList.remove("visi
 function showPreview(p){if(introState!=="READY"||!overlay.hidden||!matchMedia("(pointer:fine)").matches)return;preview.innerHTML=`<p>${pad(projects.indexOf(p))}</p><h2>${p.title}</h2><img src="${thumb(p)}" alt=""><small>${p.category}<br>${p.year}</small><footer>VIEW PROJECT →</footer>`;preview.classList.add("visible");document.body.classList.add("previewing")}
 document.addEventListener("pointerover",e=>{const target=e.target.closest("[data-project]");if(!target||canvas.contains(target)||target.contains(e.relatedTarget))return;hidePreview();const p=projects.find(p=>p.id===target.dataset.project);if(p)previewTimer=setTimeout(()=>showPreview(p),420)});
 document.addEventListener("pointerout",e=>{const target=e.target.closest("[data-project]");if(target&&!target.contains(e.relatedTarget))hidePreview()});
-renderProjects();initialCamera();beginIntro();
+// 소개 화면 보충: 작품 데이터에서 수상·출품 내역, 분야, 도구를 모아 보여 줍니다(작품을 추가하면 같이 늘어남).
+function aboutFacts(){
+ const addr=$("#about-panel .about-layout address");if(!addr)return;
+ const honors=projects.filter(p=>p.award||p.participation).map(p=>`<li><button type="button" data-project="${p.id}"><b>${p.year}</b><span>${p.award||p.participation}${p.award?`<i>수상</i>`:""}</span><em>${shortTitle(p)} →</em></button></li>`).join("");
+ const tools=[...new Set(projects.flatMap(p=>(p.tools||[]).map(t=>t.split(" / ").pop().trim())))].filter(t=>!/manual|handmade/i.test(t));
+ const isTool=new Set(tools.map(t=>t.toLowerCase()));
+ const fields=[...new Set(projects.flatMap(p=>p.category.split("/").map(v=>v.trim())))].filter(f=>!isTool.has(f.toLowerCase())&&!/handmade/i.test(f));
+ const chips=a=>a.map(v=>`<span>${v}</span>`).join("");
+ addr.insertAdjacentHTML("beforebegin",`<div class="about-facts"><section><h3>AWARDS &amp; ENTRIES</h3><ul>${honors}</ul></section><section><h3>FIELDS</h3><p class="chips">${chips(fields)}</p></section><section><h3>TOOLS</h3><p class="chips">${chips(tools)}</p><h3 class="facts-count">WORKS</h3><p class="facts-num">${String(projects.length).padStart(2,"0")}<small>${GROUPS.map(g=>`${g.ko} ${inGroup(g.key).length}`).join(" · ")} · ${Math.min(...projects.map(p=>+p.year))}—${Math.max(...projects.map(p=>+p.year))}</small></p></section></div>`);
+}
+renderProjects();aboutFacts();initialCamera();beginIntro();
 intro.addEventListener("click",e=>{if(e.target!==skip)finishIntro(false)});skip.addEventListener("click",()=>finishIntro(false));
 document.addEventListener("click",e=>{if(e.target.closest("[data-home]")){closePanels();viewport.scrollTo({top:0,behavior:"smooth"});return}const yt=e.target.closest(".yt-play");if(yt){const box=yt.closest("[data-yt]");box.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${box.dataset.yt}?autoplay=1&rel=0&playsinline=1" title="YouTube video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;return}const projectEl=e.target.closest("[data-project]");if(projectEl){const p=projects.find(x=>x.id===projectEl.dataset.project);if(p)openProject(p,projectEl);return}const panel=e.target.closest("[data-panel]");if(panel)openPanel(panel.dataset.panel);if(e.target.closest("[data-close-panel]"))closePanels();const filter=e.target.closest("[data-filter]");if(filter){$$("[data-filter]").forEach(b=>b.classList.toggle("active",b===filter));filterArchive(filter.dataset.filter)}const z=e.target.closest("[data-zoom]");if(z){if(z.dataset.zoom==="reset")initialCamera();else zoomAt(camera.scale*(z.dataset.zoom==="in"?1.18:.84))}});
 overlayClose.addEventListener("click",closeProject);$("#minimap").addEventListener("click",initialCamera);

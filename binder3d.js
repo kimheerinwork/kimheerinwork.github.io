@@ -231,7 +231,7 @@ function init() {
     } else {
       x.fillStyle = "#f1efe9"; x.fillRect(0, 0, 512, 512);
       x.fillStyle = "#16171c"; x.textBaseline = "alphabetic"; x.font = `italic 400 104px ${SERIF}`; x.fillText("Say hello.", 44, 250);
-      x.font = `400 25px ${MONO}`; x.fillStyle = "#3d564d"; x.fillText("kimheerin.work@gmail.com", 46, 330); x.fillText("@kimheerin.archive", 46, 370);
+      x.font = `400 25px ${MONO}`; x.fillStyle = "#3d564d"; x.fillText("kimheerin.work@gmail.com", 46, 322); x.fillText("@kimheerin.archive", 46, 360); x.fillText("@h33rin", 46, 398);
       x.fillStyle = "#b8d1c8"; x.beginPath(); x.arc(440, 96, 26, 0, 7); x.fill();
     }
     return t;
@@ -354,7 +354,7 @@ function init() {
 
   function frame(now) {
     raf = 0; let again = false;
-    if (open !== openTarget) { const k = Math.min(1, Math.max(0, (now - openStart) / 1600)); open = k >= 1 ? openTarget : ease(k); applyOpen(open); again = true; }
+    if (open !== openTarget) { const k = Math.min(1, Math.max(0, (now - openStart) / 1600)); open = k >= 1 ? openTarget : ease(k); applyOpen(open); again = true; if (k >= 1) { tilt.vy += .075; tilt.vx -= .04; } }   // 다 펼쳐지면 툭 내려앉으며 살짝 흔들림
     // 기울기: 손가락·마우스를 따라가되 스프링처럼 살짝 출렁이며 자리 잡음
     const dx = tilt.tx - tilt.x, dy = tilt.ty - tilt.y;
     tilt.vx = (tilt.vx + dx * .05) * .86; tilt.vy = (tilt.vy + dy * .05) * .86; tilt.x += tilt.vx; tilt.y += tilt.vy;

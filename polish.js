@@ -141,6 +141,8 @@ void main(){
       if (intro.classList.contains("dispersing") && !intro.dataset.puffed) { intro.dataset.puffed = "1"; fog.burst(innerWidth / 2, innerHeight * .74); }
       if (intro.hidden) fog.stop();
     }).observe(intro, { attributes: true, attributeFilter: ["class", "hidden"] });
+    // 마우스를 움직이면 로고와 사진 더미가 서로 반대로 아주 조금 밀려 깊이감이 생김
+    if (!reduced) intro.addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; intro.style.setProperty("--mx", (e.clientX / innerWidth - .5) * 2); intro.style.setProperty("--my", (e.clientY / innerHeight - .5) * 2); }, { passive: true });
     // 부제 글자를 한 자씩 올라오게
     const sub = $(".intro-sub", intro);
     if (sub && !reduced) sub.innerHTML = [...sub.textContent].map((ch, i) => ch === " " ? " " : `<i style="--i:${i}">${ch}</i>`).join("");
@@ -156,7 +158,7 @@ void main(){
   $$("#canvas-world > .identity-footer").forEach(f => smoke(f, { colors: ["255,255,255", "255,255,255", "205,206,232"], count: 12, alpha: .55, speed: .7, size: [.5, 1], className: "smoke-foot" }));
 
   /* ───────── ② 등장: 아래에서 흐릿하게 올라오며 또렷해짐 ───────── */
-  const RISE = [".side-panel>header", ".side-panel>h2", ".archive-filters", ".archive-row", ".about-profile", ".about-copy>p", ".about-statement p", ".about-layout address", ".contact-composition>*",
+  const RISE = [".side-panel>header", ".side-panel>h2", ".archive-filters", ".archive-row", ".about-profile", ".about-copy>p", ".about-statement p", ".about-facts section", ".about-layout address", ".contact-composition>*",
     ".detail-head h1", ".detail-facts>div", ".detail-cover", ".detail-description>*", ".film-description section", ".detail-gallery>*", ".next-project",
     ".identity-menu-nav button", ".identity-menu-copy p", ".menu-contact>*", ".inline-about>h2", ".footer-composition>*"].join(",");
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -6% 0px", threshold: .05 });
