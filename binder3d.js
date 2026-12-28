@@ -185,17 +185,42 @@ function init() {
     let pw = .125 * w / H, ph = .125; if (pw > .94) { ph *= .94 / pw; pw = .94; }
     const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshBasicMaterial({ map: tex(c), transparent: true, depthWrite: false })); m.userData.w = pw; return m;
   }
-  function awardSticker(text) {   // 수상작 표시: 톱니 모양 민트 스티커
-    const c = cnv(256, 256), x = c.getContext("2d"), n = 22;
-    x.translate(128, 128); x.beginPath();
-    for (let i = 0; i < n * 2; i++) { const r = i % 2 ? 108 : 122, a = i / (n * 2) * Math.PI * 2; x[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r); }
-    x.closePath(); x.shadowColor = "rgba(40,60,52,.35)"; x.shadowBlur = 8; x.shadowOffsetY = 3; x.fillStyle = "#b8d1c8"; x.fill(); x.shadowColor = "transparent";
-    x.beginPath(); x.arc(0, 0, 92, 0, 7); x.strokeStyle = "#16211d"; x.lineWidth = 2.5; x.setLineDash([3, 6]); x.stroke(); x.setLineDash([]);
-    x.fillStyle = "#16211d"; x.textAlign = "center"; x.textBaseline = "middle";
-    x.font = `500 22px ${MONO}`; x.fillText("AWARD", 0, -38);
-    let fs = 52; x.font = `700 ${fs}px ${FONT}`; const w = x.measureText(text).width; if (w > 150) { fs = Math.floor(fs * 150 / w); x.font = `700 ${fs}px ${FONT}`; }
+  /* 수상 스티커: 볼록하게 부푼 3D 뱃지. 보는 각도에 따라 진줏빛이 돌고, 몇 초마다 빛이 한 번 훑고 지나가며 반짝입니다. */
+  const starTex = (() => { const c = cnv(128, 128), x = c.getContext("2d"); x.translate(64, 64);
+    const g = x.createRadialGradient(0, 0, 0, 0, 0, 60); g.addColorStop(0, "rgba(255,255,255,.9)"); g.addColorStop(.25, "rgba(255,255,255,.28)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(-64, -64, 128, 128);
+    x.fillStyle = "#fff"; x.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 7 : 60, a = i / 8 * Math.PI * 2; x[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r); } x.closePath(); x.fill(); return tex(c); })();
+  function awardSticker(text, index) {
+    const R = .17, H = .05, lobes = 14, rings = 12, segs = 112, pos = [0, 0, H], uv = [.5, .5], idx = [];
+    for (let r = 1; r <= rings; r++) { const t = r / rings, z = H * Math.sqrt(Math.max(0, 1 - Math.pow(t, 4)));
+      for (let s = 0; s < segs; s++) { const a = s / segs * Math.PI * 2, rad = R * (1 + .055 * Math.cos(a * lobes)) * t; pos.push(Math.cos(a) * rad, Math.sin(a) * rad, z); uv.push(.5 + Math.cos(a) * rad / (R * 2.2), .5 + Math.sin(a) * rad / (R * 2.2)); } }
+    for (let s = 0; s < segs; s++) idx.push(0, 1 + s, 1 + (s + 1) % segs);
+    for (let r = 1; r < rings; r++) for (let s = 0; s < segs; s++) { const a = 1 + (r - 1) * segs + s, b2 = 1 + (r - 1) * segs + (s + 1) % segs, c = a + segs, d = b2 + segs; idx.push(a, c, d, a, d, b2); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+    const c = cnv(256, 256), x = c.getContext("2d"); x.translate(128, 128); x.fillStyle = "#000"; x.textAlign = "center"; x.textBaseline = "middle";
+    x.font = `500 24px ${MONO}`; x.fillText("AWARD", 0, -40);
+    let fs = 58; x.font = `800 ${fs}px ${FONT}`; const w = x.measureText(text).width; if (w > 172) { fs = Math.floor(fs * 172 / w); x.font = `800 ${fs}px ${FONT}`; }
     x.fillText(text, 0, 12);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(.36, .36), new THREE.MeshBasicMaterial({ map: tex(c), transparent: true, depthWrite: false })); m.renderOrder = 9; return m;
+    const map = new THREE.CanvasTexture(c); map.anisotropy = 8;
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { tMap: { value: map }, uGlint: { value: 9 } },
+      vertexShader: `varying vec3 vN,vV;varying vec2 vUv,vP;void main(){vUv=uv;vP=position.xy;vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
+      fragmentShader: `uniform sampler2D tMap;uniform float uGlint;varying vec3 vN,vV;varying vec2 vUv,vP;
+        void main(){vec3 N=normalize(vN),V=normalize(vV);float f=pow(1.-max(dot(N,V),0.),2.);
+        float h=dot(N,vec3(.7,.5,0.))*1.5+f*1.1+.08;vec3 irid=.5+.5*cos(6.2831*(h+vec3(0.,.33,.67)));
+        vec3 base=mix(vec3(.70,.86,.79),irid,.3+f*.45);                       // 민트 바탕에 진줏빛
+        vec3 L1=normalize(vec3(-.45,.7,.55)),L2=normalize(vec3(.6,-.25,.75));
+        float d=max(dot(N,L1),0.),s1=pow(max(dot(reflect(-L1,N),V),0.),38.),s2=pow(max(dot(reflect(-L2,N),V),0.),80.);
+        vec3 col=base*(.6+.55*d)+vec3(1.)*(s1*.95+s2*.6)+f*.25;
+        float a=texture2D(tMap,vUv).a,em=texture2D(tMap,vUv+vec2(-.007,.007)).a;
+        col=mix(col,vec3(.06,.13,.10),a*.9)+max(em-a,0.)*.45;                 // 글자는 살짝 눌러 찍은 것처럼
+        float g=smoothstep(.07,0.,abs(vP.x*.8+vP.y*.6-uGlint));col+=g*(.75-a*.5);   // 훑고 지나가는 빛
+        gl_FragColor=vec4(col,1.);}`
+    });
+    const g = new THREE.Group(), badge = new THREE.Mesh(geo, mat); badge.renderOrder = 9;
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(R * 3, R * 3), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, opacity: .9 })); sh.position.set(.008, -.02, -.002); sh.renderOrder = 8;
+    const sparks = [[R * .98, R * .78, .1], [-R * 1.05, R * .15, .06], [R * .35, -R * 1.08, .075]].map(([sx, sy, sz]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(sz, sz), new THREE.MeshBasicMaterial({ map: starTex, transparent: true, depthWrite: false, opacity: 0 })); m.position.set(sx, sy, H + .01); m.renderOrder = 10; return m; });
+    g.add(sh, badge, ...sparks); g.userData = { mat, sparks, off: index * 1.9, R };
+    return g;
   }
   function infoTexture(cell) {   // 소개·연락처 카드 그림
     const c = cnv(512, 512), x = c.getContext("2d"), t = tex(c);
@@ -242,7 +267,7 @@ function init() {
           mat.map = t; mat.color.set(0xffffff); mat.needsUpdate = true; dirty();
         });
       }
-      if (cell.award) { const st = awardSticker(cell.award); st.position.set(S / 2 - .05, S / 2 - .05, .045); st.rotation.z = -.2; /* 비닐 위에 붙여 또렷하게 */ card.add(st); st.userData.item = null; stickers.push(st); }
+      if (cell.award) { const st = awardSticker(cell.award, stickers.length); st.position.set(S / 2 - .05, S / 2 - .05, .045); st.rotation.z = -.2; /* 비닐 위에 붙여 또렷하게 */ card.add(st); stickers.push(st); }
       // 항상 보이는 이름표(번호·제목): 비닐 위에 붙인 라벨 스티커처럼
       const cap = captionPlane(cell.no, cell.caption); cap.position.set(0, -.428, .05); cap.renderOrder = 8; spin.add(cap);
       const item = { id: cell.id, p: cell.p, el: cell.el, cell, cap, holder, spin, card, baseY, img, sheet: s.key, lift: 0, hover: false, dim: 1, shadow: sh };
@@ -313,7 +338,9 @@ function init() {
 
   /* ── 상태 ── */
   let open = 0, openTarget = 0, openStart = 0;
-  const tilt = { x: 0, y: 0, tx: 0, ty: 0 };
+  const tilt = { x: 0, y: 0, tx: 0, ty: 0, vx: 0, vy: 0 };
+  const GLINT_EVERY = 4.4, GLINT_TAKES = 1.1;
+  const glintPhase = (u, now) => { const t = (now / 1000 + u.off) % GLINT_EVERY; return t < GLINT_TAKES ? t / GLINT_TAKES : -1; };
   const BASE_TILT = -.16;
   const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   function applyOpen(k) {
@@ -328,9 +355,16 @@ function init() {
   function frame(now) {
     raf = 0; let again = false;
     if (open !== openTarget) { const k = Math.min(1, Math.max(0, (now - openStart) / 1600)); open = k >= 1 ? openTarget : ease(k); applyOpen(open); again = true; }
+    // 기울기: 손가락·마우스를 따라가되 스프링처럼 살짝 출렁이며 자리 잡음
     const dx = tilt.tx - tilt.x, dy = tilt.ty - tilt.y;
-    if (Math.abs(dx) + Math.abs(dy) > .0005) { tilt.x += dx * .08; tilt.y += dy * .08; again = true; }
-    rig.rotation.x = BASE_TILT + tilt.y * .09; rig.rotation.y = tilt.x * .13;
+    tilt.vx = (tilt.vx + dx * .05) * .86; tilt.vy = (tilt.vy + dy * .05) * .86; tilt.x += tilt.vx; tilt.y += tilt.vy;
+    if (Math.abs(dx) + Math.abs(dy) + Math.abs(tilt.vx) + Math.abs(tilt.vy) > .0006) again = true;
+    rig.rotation.x = BASE_TILT + tilt.y * .1; rig.rotation.y = tilt.x * .14; rig.rotation.z = -tilt.x * .012;
+    for (const st of stickers) {   // 스티커 반짝임
+      const u = st.userData, t = glintPhase(u, now);
+      if (t >= 0) { u.mat.uniforms.uGlint.value = (-1.7 + t * 3.4) * u.R; u.sparks.forEach((m, i) => { const k = Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, t * 1.5 - i * .22)))); m.material.opacity = k; m.scale.setScalar(.5 + k * .8); m.rotation.z = t * 1.2 + i; }); again = true; }
+      else if (u.mat.uniforms.uGlint.value !== 9) { u.mat.uniforms.uGlint.value = 9; u.sparks.forEach(m => { m.material.opacity = 0; }); }
+    }
     for (const p of photos) {
       const tl = p.hover ? 1 : 0, td = p.dimTarget ?? 1;
       if (Math.abs(tl - p.lift) > .002) { p.lift += (tl - p.lift) * .16; again = true; } else p.lift = tl;
@@ -344,7 +378,8 @@ function init() {
   }
   let raf = 0;
   const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
-  const tick = () => { if (needs) kick(); requestAnimationFrame(tick); };   // 변화가 있을 때만 그림
+  let onScreen = true; new IntersectionObserver(e => { onScreen = e[0].isIntersecting; }).observe(canvas);
+  const tick = now => { if (!needs && open === 1 && onScreen && !document.hidden && stickers.some(st => glintPhase(st.userData, now) >= 0)) needs = true; if (needs) kick(); requestAnimationFrame(tick); };   // 변화가 있을 때만 그림
   requestAnimationFrame(tick);
 
   /* ── 포인터 ── */
@@ -361,8 +396,12 @@ function init() {
     else tip.classList.remove("on");
   }
   const ready = () => document.body.classList.contains("ready") && open === 1;
-  canvas.addEventListener("pointermove", e => { if (!ready()) return; if (e.pointerType === "mouse") { const r = canvas.getBoundingClientRect(); tilt.tx = ((e.clientX - r.left) / r.width - .5) * 2; tilt.ty = ((e.clientY - r.top) / r.height - .5) * 2; dirty(); } setHover(pick(e), e); });
-  canvas.addEventListener("pointerleave", () => { tilt.tx = tilt.ty = 0; setHover(null); dirty(); });
+  // 마우스는 올려만 둬도, 손가락은 대거나 움직이면 그 방향으로 바인더가 기울어짐(떼면 제자리로)
+  const aim = e => { const r = canvas.getBoundingClientRect(), k = e.pointerType === "mouse" ? 1 : 1.2; tilt.tx = ((e.clientX - r.left) / r.width - .5) * 2 * k; tilt.ty = ((e.clientY - r.top) / r.height - .5) * 2 * k; dirty(); };
+  const rest = () => { tilt.tx = tilt.ty = 0; setHover(null); dirty(); };
+  canvas.addEventListener("pointerdown", e => { if (ready() && e.pointerType !== "mouse") { aim(e); setHover(pick(e), e); } });
+  canvas.addEventListener("pointermove", e => { if (!ready()) return; aim(e); setHover(pick(e), e); });
+  canvas.addEventListener("pointerleave", rest); canvas.addEventListener("pointerup", e => { if (e.pointerType !== "mouse") rest(); }); canvas.addEventListener("pointercancel", rest);
   canvas.addEventListener("click", e => { if (!ready()) return; const item = pick(e); if (item) { setHover(null); item.el.click(); } });
   // 키보드 초점이 DOM 버튼에 오면 3D에서도 해당 사진을 들어 올림
   dom.addEventListener("focusin", e => { const id = e.target.closest?.("[data-project]")?.dataset.project; const it = photos.find(p => p.id === id); if (it && e.target.matches(":focus-visible")) setHover(it); });

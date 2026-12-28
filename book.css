@@ -106,5 +106,7 @@
 @media(hover:hover){.info-cell:hover .pocket-print{transform:translateY(-3.5%) rotate(-1.2deg)}}
 
 /* 수상작 스티커 */
-.award-badge{position:absolute;z-index:3;right:-7%;top:-7%;width:36%;aspect-ratio:1;display:grid;place-content:center;justify-items:center;gap:1px;border-radius:50%;background:#b8d1c8;box-shadow:0 2px 6px #283c3459;color:#16211d;font:700 clamp(9px,.95vw,13px)/1.1 "Pretendard",var(--sans);letter-spacing:-.03em;transform:rotate(12deg);outline:1.5px dashed #16211d;outline-offset:-5px}
+.award-badge{position:absolute;z-index:3;right:-7%;top:-7%;width:36%;aspect-ratio:1;display:grid;place-content:center;justify-items:center;gap:1px;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 30% 24%,#fff 0,#e3f5ee 16%,#abd4c5 46%,#8dbfad 72%,#c6caf3 100%);box-shadow:0 3px 8px #283c3466,inset 0 -3px 6px #3d564d55,inset 0 3px 5px #ffffffd9;color:#10201a;font:800 clamp(9px,.95vw,13px)/1.1 "Pretendard",var(--sans);letter-spacing:-.03em;transform:rotate(12deg)}
+.award-badge::after{content:"";position:absolute;inset:-20%;background:linear-gradient(115deg,#fff0 42%,#ffffffd9 50%,#fff0 58%);transform:translateX(-120%);animation:badge-glint 4.4s ease-in-out infinite}
+@keyframes badge-glint{0%,70%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
 .award-badge small{font:400 7px var(--mono);letter-spacing:.1em}
