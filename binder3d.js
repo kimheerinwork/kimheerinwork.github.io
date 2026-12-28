@@ -12,7 +12,7 @@ function supported() {
 }
 if (book && dom && supported()) {
   // 타이틀 카드·이름표 글자를 캔버스에 그리기 전에 글꼴을 먼저 불러옴(최대 1.5초 대기)
-  const wait = document.fonts?.load ? Promise.all([document.fonts.load('800 80px Pretendard', 'KIM HEERIN'), document.fonts.load('600 40px Pretendard', '공모전작 개인작')]).catch(() => {}) : Promise.resolve();
+  const wait = document.fonts?.load ? Promise.all([document.fonts.load('800 80px Pretendard', 'KIM HEERIN'), document.fonts.load('600 40px Pretendard', '공모전작 개인작'), document.fonts.load('italic 400 80px "Instrument Serif"', 'Say hello.'), document.fonts.load('400 24px "DM Mono"', '01')]).catch(() => {}) : Promise.resolve();
   Promise.race([wait, new Promise(r => setTimeout(r, 1500))]).then(init);
 }
 
@@ -23,7 +23,9 @@ function init() {
     label: [...(sheet.querySelector(".sheet-label")?.childNodes || [])].map(n => n.textContent.trim()).filter(Boolean).join("   "),
     cells: [...sheet.querySelectorAll(".pocket-cell")].map(cell => {
       const id = cell.dataset.project; const p = projects.find(x => x.id === id);
-      return id ? { id, p, el: cell } : { title: true };
+      if (id) return { id, p, el: cell, no: cell.querySelector(".cell-label b")?.textContent || "", caption: cell.dataset.short || p?.title || "" };
+      if (cell.dataset.info) return { info: cell.dataset.info, el: cell, no: "", caption: `${cell.dataset.title} · ${cell.dataset.ko}`, name: cell.dataset.title, ko: cell.dataset.ko };
+      return { title: true };
     })
   }));
   const tabsData = [...dom.querySelectorAll(".index-tabs button")].map(el => ({ el, text: el.textContent.trim() }));
@@ -55,7 +57,7 @@ function init() {
   const cnv = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
   const tex = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const FONT = '"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+  const FONT = '"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif', MONO = '"DM Mono",ui-monospace,Menlo,monospace', SERIF = '"Instrument Serif","Times New Roman",serif';
 
   /* ── 비닐 구김: 높이맵 → 노멀맵 ── */
   function crinkleNormal(size, cols, rws, wrinkles, grid) {
@@ -173,6 +175,31 @@ function init() {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshBasicMaterial({ map: tex(c), transparent: true, depthWrite: false })); m.userData.w = pw; return m;
   };
 
+  function captionPlane(no, text) {
+    const H = 72, c = cnv(900, H), x = c.getContext("2d"), fNo = `500 24px ${MONO}`, fTx = `600 32px ${FONT}`;
+    x.font = fNo; const wNo = no ? x.measureText(no).width + 14 : 0; x.font = fTx; const wTx = x.measureText(text).width;
+    const w = Math.ceil(Math.min(896, wNo + wTx + 44)); c.width = w;
+    x.fillStyle = "rgba(255,255,255,.95)"; x.beginPath(); x.roundRect ? x.roundRect(1, 6, w - 2, H - 12, 9) : x.rect(1, 6, w - 2, H - 12); x.fill();
+    x.textBaseline = "middle"; x.fillStyle = "#8b8c97"; x.font = fNo; if (no) x.fillText(no, 20, H / 2 + 2);
+    x.fillStyle = "#16171c"; x.font = fTx; x.fillText(text, 20 + wNo, H / 2 + 2);
+    let pw = .125 * w / H, ph = .125; if (pw > .94) { ph *= .94 / pw; pw = .94; }
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshBasicMaterial({ map: tex(c), transparent: true, depthWrite: false })); m.userData.w = pw; return m;
+  }
+  function infoTexture(cell) {   // 소개·연락처 카드 그림
+    const c = cnv(512, 512), x = c.getContext("2d"), t = tex(c);
+    if (cell.info === "about") {
+      x.fillStyle = "#dcebe5"; x.fillRect(0, 0, 512, 512);
+      const im = new Image(); im.onload = () => { const h = 470, w = h * im.width / im.height; x.drawImage(im, (512 - w) / 2, 512 - h, w, h); t.needsUpdate = true; dirty(); };
+      im.src = cell.el.querySelector("img")?.getAttribute("src") || "";
+    } else {
+      x.fillStyle = "#f1efe9"; x.fillRect(0, 0, 512, 512);
+      x.fillStyle = "#16171c"; x.textBaseline = "alphabetic"; x.font = `italic 400 104px ${SERIF}`; x.fillText("Say hello.", 44, 250);
+      x.font = `400 25px ${MONO}`; x.fillStyle = "#3d564d"; x.fillText("kimheerin.work@gmail.com", 46, 330); x.fillText("@kimheerin.archive", 46, 370);
+      x.fillStyle = "#b8d1c8"; x.beginPath(); x.arc(440, 96, 26, 0, 7); x.fill();
+    }
+    return t;
+  }
+
   sheetsData.forEach((s, si) => {
     const parent = si === 0 ? leaf : right, cx = (si === 0 ? -1 : 1) * (SW / 2 + GAP / 2);
     const g = new THREE.Group(); g.position.set(cx, 0, .02); parent.add(g);
@@ -180,27 +207,33 @@ function init() {
     edge(SW, SH, .1, .002, .9, g);
     s.group = g; s.items = [];
     s.cells.forEach((cell, i) => {
-      const col = i % 2, row = Math.floor(i / 2);
       const holder = new THREE.Group(); holder.userData.i = i; holder.position.z = .012; g.add(holder);
       const spin = new THREE.Group(); holder.add(spin);           // 세로 화면에서 사진만 바로 세움
-      const sh = new THREE.Mesh(new THREE.PlaneGeometry(1.06, 1.06), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })); sh.position.set(0, -.02, -.004); sh.renderOrder = 2; spin.add(sh);
-      const print = new THREE.Mesh(new THREE.PlaneGeometry(.86, .86), printMat); spin.add(print);
+      const S = cell.title ? .86 : .8, baseY = cell.title ? 0 : .05;   // 사진은 이름표 자리만큼 위로
+      const card = new THREE.Group(); card.position.y = baseY; spin.add(card);
+      const sh = new THREE.Mesh(new THREE.PlaneGeometry(S + .2, S + .2), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })); sh.position.set(0, -.02, -.004); sh.renderOrder = 2; card.add(sh);
+      const print = new THREE.Mesh(new THREE.PlaneGeometry(S, S), printMat); card.add(print);
       if (cell.title) {
-        const m = new THREE.Mesh(new THREE.PlaneGeometry(.86, .86), new THREE.MeshBasicMaterial({ map: titleTex })); m.position.z = .002; spin.add(m);
-        s.items.push({ holder, spin, title: true, mats: [m.material, print.material] }); return;
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(S, S), new THREE.MeshBasicMaterial({ map: titleTex })); m.position.z = .002; card.add(m);
+        s.items.push({ holder, spin, title: true }); return;
       }
       const mat = new THREE.MeshBasicMaterial({ color: 0xe9e9ee, transparent: true });
-      const img = new THREE.Mesh(new THREE.PlaneGeometry(.8, .8), mat); img.position.z = .002; spin.add(img);
-      const src = cell.el.querySelector("img")?.getAttribute("src");
-      if (src) loader.load(src, t => {
-        t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-        const a = t.image.width / t.image.height, pos = (cell.p?.coverPosition || "");
-        if (a > 1) { t.repeat.x = 1 / a; t.offset.x = (1 - 1 / a) * (pos.includes("left") ? 0 : pos.includes("right") ? 1 : .5); }
-        else { t.repeat.y = a; t.offset.y = (1 - a) * (pos.includes("top") ? 1 : pos.includes("bottom") ? 0 : .5); }
-        mat.map = t; mat.color.set(0xffffff); mat.needsUpdate = true; dirty();
-      });
-      const item = { id: cell.id, p: cell.p, el: cell.el, holder, spin, img, sheet: s.key, lift: 0, hover: false, dim: 1, shadow: sh };
-      img.userData.item = item; print.userData.item = item; pickables.push(img, print); photos.push(item); s.items.push(item);
+      const img = new THREE.Mesh(new THREE.PlaneGeometry(S - .06, S - .06), mat); img.position.z = .002; card.add(img);
+      if (cell.info) { mat.map = infoTexture(cell); mat.color.set(0xffffff); }
+      else {
+        const src = cell.el.querySelector("img")?.getAttribute("src");
+        if (src) loader.load(src, t => {
+          t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+          const a = t.image.width / t.image.height, pos = (cell.p?.coverPosition || "");
+          if (a > 1) { t.repeat.x = 1 / a; t.offset.x = (1 - 1 / a) * (pos.includes("left") ? 0 : pos.includes("right") ? 1 : .5); }
+          else { t.repeat.y = a; t.offset.y = (1 - a) * (pos.includes("top") ? 1 : pos.includes("bottom") ? 0 : .5); }
+          mat.map = t; mat.color.set(0xffffff); mat.needsUpdate = true; dirty();
+        });
+      }
+      // 항상 보이는 이름표(번호·제목): 비닐 위에 붙인 라벨 스티커처럼
+      const cap = captionPlane(cell.no, cell.caption); cap.position.set(0, -.428, .05); cap.renderOrder = 8; spin.add(cap);
+      const item = { id: cell.id, p: cell.p, el: cell.el, cell, cap, holder, spin, card, baseY, img, sheet: s.key, lift: 0, hover: false, dim: 1, shadow: sh };
+      img.userData.item = item; print.userData.item = item; cap.userData.item = item; pickables.push(img, print, cap); photos.push(item); s.items.push(item);
     });
     // 비닐(포켓 접합선 + 구김)
     const v = new THREE.Mesh(rrGeo(SW, SH, .1), vinylMat(crinkleNormal(768, 2, rows, 20, true), .55, .02)); v.position.z = .05; v.renderOrder = 5; g.add(v);
@@ -243,6 +276,7 @@ function init() {
     // 세로 화면: 바인더 전체를 90° 돌리고(위·아래로 펼침), 사진·글자는 다시 바로 세워 읽는 순서대로 배치
     sheetsData.forEach(s => s.items.forEach(it => {
       const i = it.holder.userData.i; it.spin.rotation.z = portrait ? Math.PI / 2 : 0;
+      if (it.cap) it.cap.scale.setScalar(portrait ? Math.min(1.4, .97 / it.cap.userData.w) : 1);   // 폰에서는 이름표를 더 크게
       if (!portrait) { const c = i % 2, r = Math.floor(i / 2); it.holder.position.x = -SW / 2 + PAD + CELL * (c + .5); it.holder.position.y = SH / 2 - PAD - CELL * (r + .5); }
       else { const c = i % rows, r = Math.floor(i / rows); it.holder.position.x = -(SW / 2 - PAD - CELL * (r + .5)); it.holder.position.y = -SH / 2 + PAD + CELL * (c + .5); }
     }));
@@ -254,7 +288,7 @@ function init() {
     tabs.forEach(t => { t.label.rotation.z = portrait ? Math.PI / 2 : -Math.PI / 2; t.group.position.y = portrait ? -t.y : t.y; });
     tabX = CW / 2 + TAB_W / 2 + (portrait ? .02 : -.05);
     backCard.rotation.set(0, Math.PI, portrait ? Math.PI / 2 : 0);
-    const top = portrait ? 86 : 96, bottom = portrait ? 26 : 40, side = portrait ? 14 : 40;      // 헤더 아래에 맞춤(px)
+    const top = portrait ? 86 : 92, bottom = portrait ? 26 : 74, side = portrait ? 14 : 40;      // 헤더 아래에 맞춤(px)
     const bw = portrait ? CH + .1 : FULL_W, bh = portrait ? FULL_W : CH + .3;
     const availW = w - side * 2, availH = h - top - bottom;
     const scale = Math.min(availW / bw, availH / bh);                                       // px per unit
@@ -288,7 +322,7 @@ function init() {
       const tl = p.hover ? 1 : 0, td = p.dimTarget ?? 1;
       if (Math.abs(tl - p.lift) > .002) { p.lift += (tl - p.lift) * .16; again = true; } else p.lift = tl;
       if (Math.abs(td - p.dim) > .004) { p.dim += (td - p.dim) * .14; again = true; } else p.dim = td;
-      p.spin.position.set(0, p.lift * .07, p.lift * .2); p.spin.scale.setScalar(1 + p.lift * .05); p.spin.rotation.x = -p.lift * .08;
+      p.card.position.set(0, p.baseY + p.lift * .07, p.lift * .2); p.card.scale.setScalar(1 + p.lift * .05); p.card.rotation.x = -p.lift * .08;
       p.img.material.opacity = p.dim; p.shadow.material.opacity = (.6 + p.lift * .4) * p.dim;
     }
     for (const t of tabs) { const ts = t.hover || t.el.classList.contains("active") ? 1 : 0; if (Math.abs(ts - t.slide) > .002) { t.slide += (ts - t.slide) * .18; again = true; } else t.slide = ts; t.group.position.x = tabX + t.slide * .07; }
@@ -309,7 +343,8 @@ function init() {
   }
   function setHover(item, e) {
     if (hovered !== item) { if (hovered) hovered.hover = false; hovered = item; if (item) item.hover = true; canvas.style.cursor = item ? "pointer" : ""; dirty(); }
-    if (item && !item.tab && e && e.pointerType === "mouse") { tip.innerHTML = `<b>${String(photos.filter(p => p.sheet === item.sheet).indexOf(item) + 1).padStart(2, "0")}</b>${item.p?.title || ""}<small>${item.p?.category || ""} · ${item.p?.year || ""}</small>`; tip.style.transform = `translate(${e.clientX + 18}px,${e.clientY + 18}px)`; tip.classList.add("on"); }
+    if (item && item.cell?.info && e && e.pointerType === "mouse") { tip.innerHTML = `${item.cell.name}<small>${item.cell.ko} →</small>`; tip.style.transform = `translate(${e.clientX + 18}px,${e.clientY + 18}px)`; tip.classList.add("on"); }
+    else if (item && !item.tab && e && e.pointerType === "mouse") { tip.innerHTML = `<b>${String(photos.filter(p => p.sheet === item.sheet).indexOf(item) + 1).padStart(2, "0")}</b>${item.p?.title || ""}<small>${item.p?.category || ""} · ${item.p?.year || ""} — 눌러서 보기</small>`; tip.style.transform = `translate(${e.clientX + 18}px,${e.clientY + 18}px)`; tip.classList.add("on"); }
     else tip.classList.remove("on");
   }
   const ready = () => document.body.classList.contains("ready") && open === 1;

@@ -7,7 +7,8 @@
 - 첫 방문: 작품 대표 이미지가 차례로 떨어져 쌓이는 인트로
 - 클릭: 투명 포켓 바인더가 펼쳐지며 왼쪽 속지 **공모전작**, 오른쪽 속지 **개인작**으로 사진이 한 칸씩 꽂힘 (`book.css`)
 - 3D: `binder3d.js`가 같은 바인더를 WebGL(three.js, `vendor/`)로 그림 — 비닐 구김 반사, 마우스에 따라 기울어짐, 사진을 올리면 포켓에서 뽑혀 올라옴. WebGL이 안 되는 기기에서는 `book.css`의 평면 바인더가 그대로 보임
-- 사진 클릭: 작품 상세 화면 / 오른쪽 인덱스 탭: 묶음 강조, ABOUT, CONTACT
+- 사진 클릭: 작품 상세 화면. 사진 아래 이름표(번호·제목)는 항상 보임
+- 왼쪽 속지 끝의 ABOUT·CONTACT 카드, 오른쪽 인덱스 탭(WORKS/ARCHIVE/ABOUT/CONTACT), 상단 바로가기는 모두 같은 화면으로 이동
 - 사진이 잘리는 위치: `coverPosition: "top"` 처럼 지정
 - 묶음 지정: `projects.js`의 `group: "contest"`(공모전작) 또는 `"personal"`(개인작)
 - 데스크톱: 드래그·스크롤 이동, `Ctrl/Cmd + 휠` 확대/축소, `+` `-` `0` 단축키
@@ -66,6 +67,8 @@
 - 썸네일: 첫 화면이 빨리 뜨도록 `images/thumbs/프로젝트id.webp`(긴 변 1200px)를 만들고 `thumb:`에 경로를 적습니다. 없으면 `cover`가 대신 쓰입니다.
 - 영상 추가: `video: "videos/project06.mp4"`
 - 영상이 없을 때: `video: null`
+- 유튜브 영상: `youtube: "영상ID"` (예: `youtu.be/4DIJ5LapmAk` → `"4DIJ5LapmAk"`). 상세 화면에서 재생 버튼을 누르면 재생됩니다.
+- 바인더 이름표에 쓸 짧은 이름: `short: "YBM BOOSTER"` (없으면 제목의 ` — ` 앞부분)
 
 ## GitHub Pages 배포
 

@@ -10,6 +10,70 @@
 */
 window.PORTFOLIO_PROJECTS = [
   {
+    id: "ybm-booster",
+    group: "personal",
+    title: "YBM BOOSTER — 정답은 부스터에 있다",
+    short: "YBM BOOSTER",
+    year: "2026",
+    date: "2026.12",
+    category: "AI Commercial Film",
+    tools: ["ChatGPT", "Higgsfield Seedance 2.5", "Adobe Premiere Pro"],
+    cover: "images/ybm-booster/cover.jpg",
+    thumb: "images/thumbs/ybm-booster.webp",
+    coverAlt: "교실에서 BOOSTER 교재의 빈칸 문제를 풀며 미소 짓는 학생 — YBM BOOSTER AI 광고 영상",
+    images: [],
+    video: null,
+    youtube: "4DIJ5LapmAk",
+    description: "YBM의 영어 교재 BOOSTER를 주제로 제작한 AI 광고 영상입니다.",
+    sections: [
+      { heading: "OVERVIEW", text: "YBM의 영어 교재 BOOSTER를 주제로 제작한 AI 광고 영상입니다.\n\n영어 문제의 빈칸과 우주선의 비행 경로를 연결하여, 정답을 찾아가는 학생의 과정을 우주 탐사에 비유했습니다." },
+      { heading: "CONCEPT", text: "영어 지문 속 빈칸을 마주했을 때 느끼는 막막함에서 출발했습니다.\n\n달을 향해 나아가던 우주선의 비행 경로에 나타난 빈칸은 학생이 문제를 풀며 마주하는 어려움을 상징합니다.\n\n우주선의 비행을 돕는 추진 장치인 부스터(Booster)의 의미를 교재명과 연결하여, 학생이 스스로 정답을 찾고 목표를 향해 나아갈 수 있도록 돕는 교재의 역할을 시각화했습니다.\n\n우주와 교실을 오가는 장면 전환과 경쾌한 클래식 음악을 통해 문제를 해결하는 순간의 긴장감과 성취감을 유쾌하게 표현했습니다." },
+      { heading: "BRAND MESSAGE", quote: "정답은 부스터에 있다.", text: "막막했던 빈칸을 채우고 다음 단계로 나아갈 수 있도록 돕는 BOOSTER의 역할을 함축적으로 담았습니다." }
+    ],
+    credits: [
+      ["A Film by", "Kim Heerin"],
+      ["Creative Direction", "Kim Heerin"],
+      ["Visual Direction", "Kim Heerin"],
+      ["Editing", "Kim Heerin"],
+      ["Music", "Gioachino Rossini — William Tell Overture (Military Band Ver.)"],
+      ["Image Generation", "ChatGPT"],
+      ["Video Generation", "Higgsfield Seedance 2.5"]
+    ],
+    copyright: "© 2026 KIM HEERIN"
+  },
+  {
+    id: "cherry-picker",
+    group: "personal",
+    title: "CHERRY PICKER — 체리피커",
+    short: "CHERRY PICKER",
+    year: "2026",
+    date: "2026.11",
+    category: "AI Short Film",
+    tools: ["ChatGPT", "Higgsfield Seedance 2.5", "Adobe Premiere Pro"],
+    cover: "images/cherry-picker/cover.jpg",
+    thumb: "images/thumbs/cherry-picker.webp",
+    coverAlt: "카페에서 체리 꼭지를 들고 눈을 꼭 감은 자윤 — 판타지 단편 영화 CHERRY PICKER",
+    images: [],
+    video: null,
+    youtube: "5f7u08dhbyA",
+    description: "삶에서 좋은 순간만을 선택하고 싶은 인간의 욕망을 체리라는 소재를 통해 풀어낸 판타지 단편 영화입니다.",
+    sections: [
+      { heading: "OVERVIEW", text: "삶에서 좋은 순간만을 선택하고 싶은 인간의 욕망을 체리라는 소재를 통해 풀어낸 판타지 단편 영화입니다.\n\n어린 시절 문방구에서 사탕을 고르던 자윤의 모습에서 출발하여, 원하는 것만을 선택할 수 있는 가상의 공간에서 벌어지는 이야기를 담았습니다." },
+      { heading: "CONCEPT", text: "자신에게 유리하거나 좋은 것만을 골라 취하는 사람을 뜻하는 ‘Cherry Picker’에서 영감을 얻었습니다.\n\n아무것도 존재하지 않는 하얀 공간은 자윤의 욕망이 자유롭게 실현되는 내면의 세계를 상징합니다. 꽃과 우산, 카페 등 자윤이 선택하는 대상들은 일상에서 마주하는 작고 달콤한 행복을 의미합니다.\n\n선택을 거듭할수록 점차 거대해지고 끝내 썩어가는 체리를 통해, 행복한 순간만을 소유하려는 욕망이 오히려 그 행복을 변질시키는 과정을 시각화했습니다.\n\n현실과 비현실을 넘나드는 장면 전환과 초현실적인 오브제의 크기 변화를 통해 동화적인 분위기 속에 내재된 불안감을 표현했습니다." },
+      { heading: "MESSAGE", quote: "달콤한 순간만을 골라낸 삶은\n과연 행복할 수 있을까?", text: "기쁨과 슬픔, 만족과 결핍이 공존하기에 우리가 느끼는 행복이 더욱 특별해질 수 있다는 이야기를 전하고자 했습니다." }
+    ],
+    credits: [
+      ["A Film by", "Kim Heerin"],
+      ["Creative Direction", "Kim Heerin"],
+      ["Story & Screenplay", "Kim Heerin"],
+      ["Visual Direction", "Kim Heerin"],
+      ["Editing", "Kim Heerin"],
+      ["Image Generation", "ChatGPT"],
+      ["Video Generation", "Higgsfield Seedance 2.5"]
+    ],
+    copyright: "© 2026 KIM HEERIN"
+  },
+  {
     id: "kkumteo",
     group: "contest",
     title: "꿈터",
@@ -33,6 +97,7 @@ window.PORTFOLIO_PROJECTS = [
   },
   {
     id: "hong-berry",
+    short: "홍베리",
     group: "contest",
     title: "‘딸기요정’ 홍베리",
     subtitle: "Hong Berry — Strawberry Fairy Character Design",
@@ -54,6 +119,7 @@ window.PORTFOLIO_PROJECTS = [
   },
   {
     id: "coyseio-ai-fashion-film",
+    short: "COYSEIO 필름",
     group: "personal",
     title: "COYSEIO 재해석 필름",
     subtitle: "COYSEIO Reinterpretation — AI Fashion Concept Film",
@@ -119,6 +185,7 @@ window.PORTFOLIO_PROJECTS = [
   }
   ,{
     id: "heekaru-brand-concept-film",
+    short: "HEEKARU",
     group: "personal",
     title: "HEEKARU Brand Concept Film",
     year: "2026",
@@ -171,6 +238,7 @@ window.PORTFOLIO_PROJECTS = [
 ];
 // 날짜 미지정 작업은 해당 연도 안에서 먼저 표시합니다. 확인되면 date를 추가하세요.
 window.PORTFOLIO_PROJECTS.sort((a,b)=>{
-  const key=p=>(p.date||`${p.year}.12.31`).split('.').map(v=>v.padStart(2,'0')).join('');
+  // 날짜는 2026.12.25 또는 2026.12(일 생략) 형식 모두 가능
+  const key=p=>{const [y,m="12",d="31"]=(p.date||p.year).split('.');return y+m.padStart(2,'0')+d.padStart(2,'0')};
   return key(b).localeCompare(key(a));
 });

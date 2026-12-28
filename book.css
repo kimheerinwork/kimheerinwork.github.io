@@ -6,7 +6,7 @@
 .intro-card{aspect-ratio:1}
 
 .book{min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:130px 70px 70px;background:var(--desk)}
-.book-inner{--gap:44px;position:relative;display:grid;grid-template-columns:1fr 1fr;column-gap:var(--gap);width:min(1240px,100%,calc((100svh - 215px) * 2));perspective:2600px}
+.book-inner{--gap:44px;position:relative;display:grid;grid-template-columns:1fr 1fr;column-gap:var(--gap);width:min(1240px,100%,calc((100svh - 215px) * 1.36));perspective:2600px}
 /* 바깥 투명 커버 */
 .book-inner::before{content:"";position:absolute;z-index:-1;inset:-30px -38px;border-radius:26px;background:linear-gradient(135deg,#ffffff8c,#ffffff40 45%,#ffffff73);border:1.5px solid #fffffff2;box-shadow:0 0 0 1px #8286961f,0 34px 60px #3c415a24,inset 0 0 28px #ffffffb3}
 .book-leaf{position:relative;transform-origin:calc(100% + var(--gap) / 2) center;transform-style:preserve-3d}
@@ -32,7 +32,7 @@
 .pocket-print{position:relative;display:block;width:100%;height:100%;padding:3.2%;background:#fff;box-shadow:0 1px 2px #3c415a2e,0 6px 14px #3c415a14;transition:transform .45s cubic-bezier(.2,.7,.2,1),box-shadow .45s}
 .stack-card{display:block;width:100%;height:100%;overflow:hidden;background:#ececf0}
 .stack-card img{display:block;width:100%;height:100%;object-fit:cover}
-.cell-label{position:absolute;z-index:4;left:5.2%;right:5.2%;bottom:5.2%;padding:9px 11px;background:#fffffff0;font:500 13px/1.3 "Pretendard",var(--sans);letter-spacing:-.02em;opacity:0;transform:translateY(6px);transition:opacity .35s,transform .35s}
+.cell-label{position:absolute;z-index:4;left:5.2%;right:5.2%;bottom:5.2%;padding:9px 11px;background:#fffffff0;font:500 13px/1.3 "Pretendard",var(--sans);letter-spacing:-.02em;transition:background-color .35s}
 .cell-label b{margin-right:8px;font:500 9px var(--sans);letter-spacing:.1em;color:var(--muted)}
 /* 타이틀 카드 */
 .title-card{display:grid;align-content:center;gap:10%;padding:9%!important;background:var(--card);color:#111;position:relative}
@@ -95,3 +95,12 @@
 .binder-tip.on{opacity:1}
 .binder-tip b{margin-right:8px;font:500 9px var(--sans);letter-spacing:.1em;color:var(--muted)}
 .binder-tip small{display:block;margin-top:4px;font:400 10px/1.4 var(--sans);letter-spacing:0;color:var(--muted)}
+
+/* 소개·연락처 카드(포켓 안) */
+.info-card{display:grid;align-content:end;gap:3px;padding:8%!important;overflow:hidden;background:#dcebe5;text-align:left}
+.info-card img{position:absolute;left:50%;bottom:0;width:72%;height:auto;transform:translateX(-50%);opacity:.9}
+.info-card strong{position:relative;font:400 clamp(16px,1.7vw,26px)/1 var(--serif);letter-spacing:-.01em}
+.info-card small{position:relative;font:500 11px var(--sans);color:#3d564d}
+.info-contact{background:#f1efe9}
+.info-lines{position:absolute;left:8%;top:9%;font:400 10px/1.6 var(--mono);color:#3d564d}
+@media(hover:hover){.info-cell:hover .pocket-print{transform:translateY(-3.5%) rotate(-1.2deg)}}

@@ -135,7 +135,7 @@ void main(){
   /* 인트로: 민트 바탕 위로 흰 연기가 피어올라 사진 더미를 스침 */
   const intro = $("#intro");
   if (intro && !intro.hidden) {
-    const fog = glSmoke(intro, { colors: ["#ffffff", "#f1faf6", "#fbf0c4", "#f7d6e1"], amount: .95, reach: 1.15, className: "smoke-intro" });
+    const fog = glSmoke(intro, { colors: ["#ffffff", "#f1faf6", "#fbf0c4", "#f7d6e1"], amount: .42, reach: .62, speed: .8, className: "smoke-intro" })   // 아래쪽에만 옅게;
     // 클릭하면 사진 더미에서 연기가 훅 피어오르고, 인트로가 끝나면 정리
     new MutationObserver(() => {
       if (intro.classList.contains("dispersing") && !intro.dataset.puffed) { intro.dataset.puffed = "1"; fog.burst(innerWidth / 2, innerHeight * .74); }
