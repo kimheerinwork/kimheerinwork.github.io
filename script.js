@@ -92,15 +92,47 @@ function projectDescription(p){
  if(!p.sections)return `<div class="detail-description"><p>DESCRIPTION</p><section lang="ko"><h2>한국어 설명</h2>${paragraphs(p.descriptionKo||p.description)}</section><section lang="en"><h2>ENGLISH DESCRIPTION</h2>${paragraphs(p.descriptionEn||p.description)}</section></div>`;
  return `<div class="film-description" lang="ko">${p.sections.map(s=>`<section><h2>${s.heading}</h2>${s.quote?`<blockquote>${s.quote.split("\n").join("<br>")}</blockquote>`:""}${paragraphs(s.text)}</section>`).join("")}${p.credits?.length?`<section lang="en"><h2>CREDITS</h2><dl>${(p.credits||[]).map(([role,name])=>`<div><dt>${role}</dt><dd>${name}</dd></div>`).join("")}</dl><p>${p.copyright||""}</p></section>`:""}</div>`;
 }
-function openProject(p){
- hidePreview();
+// ── 화면 전환 ──
+// 작품: 누른 사진이 포켓에서 빠져나와 상세 화면의 대표 이미지 자리로 커집니다(목록에서 열 때는 아래에서 올라옴).
+// ARCHIVE는 오른쪽 탭 쪽에서, ABOUT은 아래에서, CONTACT는 누른 자리에서 동그랗게 퍼지며 열립니다. 민트색 막이 한 박자 먼저 지나갑니다.
+const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const veil=document.createElement("div");veil.className="page-veil";veil.setAttribute("aria-hidden","true");document.body.append(veil);
+function runVeil(kind){if(reduced)return;veil.dataset.kind=kind;veil.classList.remove("run");void veil.offsetWidth;veil.classList.add("run")}
+addEventListener("pointerdown",e=>{const r=document.documentElement.style;r.setProperty("--px",e.clientX+"px");r.setProperty("--py",e.clientY+"px")},{passive:true,capture:true});
+function originRect(el,id){
+ if(!el)return null;
+ const book=$("#book");
+ if(book&&book.contains(el)&&book.classList.contains("is-3d")){const s3=window.BINDER3D?.slot(id);return s3?{left:s3.cx-s3.w/2,top:s3.cy-s3.h/2,width:s3.w,height:s3.h}:null}
+ const img=$(".stack-card",el);if(!img)return null;const r=img.getBoundingClientRect();return r.width>8?r:null;
+}
+function zoomIn(p,from){
+ const cover=$(".detail-cover",overlayContent);if(!cover||!from||reduced)return false;
+ const box=cover.getBoundingClientRect(),src=$(`.stack-card[data-id="${p.id}"] img`,canvas);
+ const ratio=p.youtube?16/9:(src&&src.naturalWidth?src.naturalWidth/src.naturalHeight:4/3);
+ const h=p.youtube?box.width/ratio:Math.min(box.width/ratio,innerHeight*.8),w=h*ratio,left=box.left+(box.width-w)/2;
+ overlay.dataset.zoom="1";
+ const g=document.createElement("div");g.className="zoom-ghost";g.style.backgroundImage=`url("${thumb(p)}")`;if(p.coverPosition)g.style.backgroundPosition=p.coverPosition;document.body.append(g);
+ const end=()=>{delete overlay.dataset.zoom;g.animate([{opacity:1},{opacity:0}],{duration:280,fill:"forwards"}).finished.then(()=>g.remove(),()=>g.remove())};
+ g.animate([{left:from.left+"px",top:from.top+"px",width:from.width+"px",height:from.height+"px",borderWidth:"5px"},{left:left+"px",top:box.top+"px",width:w+"px",height:h+"px",borderWidth:"0px"}],{duration:780,easing:"cubic-bezier(.3,.7,.2,1)",fill:"forwards"}).finished.then(end,end);
+ return true;
+}
+function openProject(p,el){
+ hidePreview();const wasOpen=!overlay.hidden&&!overlay.classList.contains("leaving");clearTimeout(overlay._t);overlay.classList.remove("leaving");
  const i=projects.indexOf(p),next=projects[(i+1)%projects.length];lastFocus=document.activeElement;sessionStorage.setItem("canvasState",JSON.stringify(camera));overlayNumber.textContent=`${pad(i)} / ${String(projects.length).padStart(2,"0")}`;
  overlayContent.innerHTML=`<header class="detail-head"><h1 id="overlay-title">${p.title}${p.subtitle?`<span>${p.subtitle}</span>`:""}</h1><dl class="detail-facts"><div><dt>YEAR</dt><dd>${p.date||p.year}</dd></div><div><dt>TYPE</dt><dd>${p.category}</dd></div><div><dt>GROUP</dt><dd>${GROUPS.find(g=>g.key===groupOf(p))?.ko||""}</dd></div>${p.award?`<div><dt>AWARD</dt><dd>${p.award}</dd></div>`:""}${p.participation?`<div><dt>ENTRY</dt><dd>${p.participation}</dd></div>`:""}<div><dt>TOOLS</dt><dd>${(p.tools||[]).join("<br>")}</dd></div>${p.bgm?`<div><dt>BGM</dt><dd>${p.bgm}</dd></div>`:""}${p.youtube?`<div><dt>LINK</dt><dd><a href="https://youtu.be/${p.youtube}" target="_blank" rel="noopener noreferrer">YouTube에서 보기 ↗</a></dd></div>`:""}</dl></header><div class="detail-cover">${p.youtube?`<div class="yt" data-yt="${p.youtube}"><button type="button" class="yt-play" aria-label="${p.title} 영상 재생"><img src="${p.cover}" alt="${p.coverAlt||p.title}"><span><i aria-hidden="true">▶</i>PLAY FILM</span></button></div>`:`<img src="${p.cover}" alt="${p.coverAlt||p.title}">`}</div>${projectDescription(p)}<div class="detail-gallery" style="--detail-width:${p.detailFullBleed?"100%":p.detailWidth||"100%"}">${p.video?`<video controls playsinline preload="none" poster="${thumb(p)}"><source src="${p.video}" type="video/mp4"></video>`:""}${(p.images||[]).map((src,n)=>`<img src="${src}" alt="${p.title} project image ${n+1}" loading="lazy" decoding="async">`).join("")}</div><button class="next-project" type="button" data-project="${next.id}"><span>NEXT PROJECT</span><strong>${next.title} →</strong></button>`;
  overlay.hidden=false;document.body.style.overflow="hidden";overlay.scrollTop=0;setTimeout(()=>overlayClose.focus(),0);$$("img",overlayContent).forEach(safeImage);document.title=`${p.title} — KIM HEERIN`;
+ overlay.dataset.enter="";void overlay.offsetWidth;
+ if(wasOpen)overlay.dataset.enter="swap";else if(zoomIn(p,originRect(el,p.id)))overlay.dataset.enter="zoom";else{overlay.dataset.enter="rise";runVeil("project")}
 }
-function closeProject(){overlay.hidden=true;overlayContent.innerHTML="";document.body.style.overflow="";document.title="KIM HEERIN — Visual Archive";lastFocus?.focus()}
-function openPanel(id){const p=document.getElementById(id);if(!p)return;p.hidden=false;document.body.style.overflow="hidden";p.querySelector("[data-close-panel]")?.focus()}
-function closePanels(){$$(`.side-panel`).forEach(p=>p.hidden=true);document.body.style.overflow=""}
+function closeProject(instant){
+ if(overlay.hidden||overlay.classList.contains("leaving"))return;
+ document.body.style.overflow=$$(".side-panel:not([hidden]):not(.leaving)").length?"hidden":"";document.title="KIM HEERIN — Visual Archive";lastFocus?.focus();
+ const done=()=>{overlay.hidden=true;overlay.classList.remove("leaving");overlayContent.innerHTML=""};
+ clearTimeout(overlay._t);if(instant===true||reduced){done();return}
+ overlay.classList.add("leaving");overlay._t=setTimeout(done,300);
+}
+function openPanel(id){const p=document.getElementById(id);if(!p)return;clearTimeout(p._t);const was=!p.hidden&&!p.classList.contains("leaving");p.classList.remove("leaving");if(!was){p.hidden=true;void p.offsetWidth}p.hidden=false;document.body.style.overflow="hidden";p.querySelector("[data-close-panel]")?.focus();if(!was){p.scrollTop=0;runVeil(id)}}
+function closePanels(){$$(".side-panel:not([hidden])").forEach(p=>{clearTimeout(p._t);if(reduced){p.hidden=true;return}p.classList.add("leaving");p._t=setTimeout(()=>{p.hidden=true;p.classList.remove("leaving")},300)});document.body.style.overflow=""}
 const preview=document.createElement("aside");preview.className="preview-sheet";preview.setAttribute("aria-hidden","true");document.body.append(preview);
 let previewTimer;
 function hidePreview(){clearTimeout(previewTimer);preview.classList.remove("visible");document.body.classList.remove("previewing")}
@@ -109,7 +141,7 @@ document.addEventListener("pointerover",e=>{const target=e.target.closest("[data
 document.addEventListener("pointerout",e=>{const target=e.target.closest("[data-project]");if(target&&!target.contains(e.relatedTarget))hidePreview()});
 renderProjects();initialCamera();beginIntro();
 intro.addEventListener("click",e=>{if(e.target!==skip)finishIntro(false)});skip.addEventListener("click",()=>finishIntro(false));
-document.addEventListener("click",e=>{if(e.target.closest("[data-home]")){closePanels();viewport.scrollTo({top:0,behavior:"smooth"});return}const yt=e.target.closest(".yt-play");if(yt){const box=yt.closest("[data-yt]");box.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${box.dataset.yt}?autoplay=1&rel=0&playsinline=1" title="YouTube video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;return}const projectEl=e.target.closest("[data-project]");if(projectEl){const p=projects.find(x=>x.id===projectEl.dataset.project);if(p)openProject(p);return}const panel=e.target.closest("[data-panel]");if(panel)openPanel(panel.dataset.panel);if(e.target.closest("[data-close-panel]"))closePanels();const filter=e.target.closest("[data-filter]");if(filter){$$("[data-filter]").forEach(b=>b.classList.toggle("active",b===filter));filterArchive(filter.dataset.filter)}const z=e.target.closest("[data-zoom]");if(z){if(z.dataset.zoom==="reset")initialCamera();else zoomAt(camera.scale*(z.dataset.zoom==="in"?1.18:.84))}});
+document.addEventListener("click",e=>{if(e.target.closest("[data-home]")){closePanels();viewport.scrollTo({top:0,behavior:"smooth"});return}const yt=e.target.closest(".yt-play");if(yt){const box=yt.closest("[data-yt]");box.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${box.dataset.yt}?autoplay=1&rel=0&playsinline=1" title="YouTube video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;return}const projectEl=e.target.closest("[data-project]");if(projectEl){const p=projects.find(x=>x.id===projectEl.dataset.project);if(p)openProject(p,projectEl);return}const panel=e.target.closest("[data-panel]");if(panel)openPanel(panel.dataset.panel);if(e.target.closest("[data-close-panel]"))closePanels();const filter=e.target.closest("[data-filter]");if(filter){$$("[data-filter]").forEach(b=>b.classList.toggle("active",b===filter));filterArchive(filter.dataset.filter)}const z=e.target.closest("[data-zoom]");if(z){if(z.dataset.zoom==="reset")initialCamera();else zoomAt(camera.scale*(z.dataset.zoom==="in"?1.18:.84))}});
 overlayClose.addEventListener("click",closeProject);$("#minimap").addEventListener("click",initialCamera);
 addEventListener("keydown",e=>{if(e.key==="Escape"){if(!overlay.hidden)closeProject();else closePanels()}if(e.key==="Enter"||e.key===" "){if(introState!=="READY")finishIntro(false)}});
 addEventListener("resize",()=>{updateMinimap()});

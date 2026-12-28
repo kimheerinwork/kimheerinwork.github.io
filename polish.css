@@ -191,3 +191,29 @@ h1,h2,h3{text-wrap:balance}p{text-wrap:pretty}
 .ptr.down span{transform:scale(.8)}
 .ptr-trail{position:fixed;inset:0;z-index:9997;width:100%;height:100%;pointer-events:none}
 .identity-menu>.ptr,.identity-menu>.ptr-trail{position:fixed;z-index:9998}
+
+/* ───────── 화면마다 다른 들어가는 방식 ───────── */
+:root{--px:50vw;--py:50vh}
+@keyframes from-right{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0)}}
+@keyframes from-bottom{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(0)}}
+@keyframes from-point{from{clip-path:circle(0 at var(--px) var(--py))}to{clip-path:circle(150vmax at var(--px) var(--py))}}
+@keyframes veil-out{to{opacity:0;visibility:hidden}}
+@keyframes page-out{to{opacity:0;transform:translateY(14px)}}
+@keyframes fade-in{from{opacity:0}}
+@keyframes swap-in{from{opacity:0;transform:translateY(30px)}}
+/* 한 박자 먼저 지나가는 민트색 막 */
+.page-veil{position:fixed;inset:0;z-index:99;pointer-events:none;opacity:0;background:linear-gradient(160deg,#b8d1c8,#dcebe5 55%,#c9cdf2)}
+.page-veil[data-kind="project"]{z-index:119}
+.page-veil.run{opacity:1}
+.page-veil.run[data-kind="archive-panel"]{animation:from-right .7s var(--ease) both,veil-out .5s .8s both}
+.page-veil.run[data-kind="about-panel"],.page-veil.run[data-kind="project"]{animation:from-bottom .7s var(--ease) both,veil-out .5s .8s both}
+.page-veil.run[data-kind="contact-panel"]{animation:from-point .8s var(--ease) both,veil-out .5s .9s both}
+#archive-panel:not([hidden]){animation:from-right .8s var(--ease) .15s both}          /* 오른쪽 인덱스 탭 쪽에서 넘어옴 */
+#about-panel:not([hidden]){animation:from-bottom .8s var(--ease) .15s both}          /* 아래에서 올라옴 */
+#contact-panel:not([hidden]){animation:from-point .95s var(--ease) .15s both}        /* 누른 자리에서 동그랗게 퍼짐 */
+.project-overlay[data-enter="zoom"]:not([hidden]){animation:fade-in .5s ease .16s both}   /* 사진이 커지며 들어감 */
+.project-overlay[data-enter="rise"]:not([hidden]){animation:from-bottom .8s var(--ease) .15s both}
+.project-overlay[data-enter="swap"] #overlay-content{animation:swap-in .7s var(--ease) both}
+.side-panel.leaving,.project-overlay.leaving{animation:page-out .3s ease both!important;pointer-events:none}
+.project-overlay[data-zoom] .detail-cover{opacity:0!important;transition:none!important}
+.zoom-ghost{position:fixed;z-index:130;box-sizing:border-box;border:5px solid #fff;background:#e9e9ee center/cover no-repeat;box-shadow:0 22px 54px #3c415a47;pointer-events:none}
