@@ -82,3 +82,13 @@
  .index-tabs button{width:auto;height:30px;padding:0 12px;border-radius:9px 9px 0 0;writing-mode:horizontal-tb;font-size:11px;letter-spacing:0}
  .index-tabs button:hover,.index-tabs button.active{width:auto}
 }
+
+/* ── 3D(WebGL) 바인더가 켜졌을 때: DOM 바인더는 보이지 않게 두고 키보드 초점만 받음 ── */
+.book.is-3d{position:relative;height:100vh;height:100svh;min-height:0;padding:0;overflow:hidden}
+.book.is-3d .book-inner{opacity:0;pointer-events:none;animation:none!important}
+.binder-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;opacity:0;transition:opacity .5s}
+.intro.dispersing~* .binder-canvas,body:not(.intro-active) .binder-canvas,body:has(.intro.dispersing) .binder-canvas{opacity:1}
+.binder-tip{position:fixed;z-index:40;left:0;top:0;max-width:260px;padding:9px 12px;background:#fffffff5;box-shadow:0 6px 18px #3c415a24;font:500 13px/1.3 "Pretendard",var(--sans);letter-spacing:-.02em;pointer-events:none;opacity:0;transition:opacity .2s}
+.binder-tip.on{opacity:1}
+.binder-tip b{margin-right:8px;font:500 9px var(--sans);letter-spacing:.1em;color:var(--muted)}
+.binder-tip small{display:block;margin-top:4px;font:400 10px/1.4 var(--sans);letter-spacing:0;color:var(--muted)}

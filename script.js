@@ -50,14 +50,14 @@ function beginIntro(){
 function finishIntro(immediate=false){
  if(introState==="READY"||introState==="DISPERSING")return;
  clearTimeout(introTimer);introState="DISPERSING";intro.classList.remove("waiting");
- const complete=()=>{introState="READY";intro.hidden=true;document.body.classList.remove("intro-active");document.body.classList.add("ready");};
+ const complete=()=>{introState="READY";intro.hidden=true;document.body.classList.remove("intro-active");document.body.classList.add("ready");window.BINDER3D?.reveal();window.BINDER3D?.open(true);};
  if(immediate||matchMedia("(prefers-reduced-motion: reduce)").matches){complete();return}
  const cards=$$(".intro-card",pile),book=$("#book");
  // Preserve each print's current pose, including a click during its fall.
  const poses=cards.map(card=>({transform:getComputedStyle(card).transform,w:card.offsetWidth,h:card.offsetHeight}));
  // 책이 다 펼쳐진 상태에서 각 사진이 꽂힐 자리를 먼저 잰 뒤, 펼쳐지는 동작을 시작합니다.
- const slots=cards.map((card,i)=>{const t=$(`.stack-card[data-id="${projects[i].id}"]`,canvas);if(!t)return null;const r=t.getBoundingClientRect();return {cx:r.left+r.width/2,cy:r.top+r.height/2,w:t.offsetWidth,h:t.offsetHeight,rot:parseFloat(t.style.getPropertyValue("--r"))||0}});
- intro.classList.add("dispersing");book.classList.add("opening");
+ const slots=cards.map((card,i)=>{const s3=window.BINDER3D?.slot(projects[i].id);if(s3)return s3;const t=$(`.stack-card[data-id="${projects[i].id}"]`,canvas);if(!t)return null;const r=t.getBoundingClientRect();return {cx:r.left+r.width/2,cy:r.top+r.height/2,w:t.offsetWidth,h:t.offsetHeight,rot:parseFloat(t.style.getPropertyValue("--r"))||0}});
+ intro.classList.add("dispersing");book.classList.add("opening");window.BINDER3D?.open();
  const motions=cards.map((card,i)=>{
    const pose=poses[i],slot=slots[i];if(!slot){card.style.opacity=0;return Promise.resolve()}
    const x=slot.cx-innerWidth/2,y=slot.cy-innerHeight,sx=slot.w/pose.w,sy=slot.h/pose.h;
