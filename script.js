@@ -26,7 +26,10 @@ function infoHTML(c){return `<button type="button" class="pocket-cell info-cell"
 function sheetHTML(g,gi){
  const list=inGroup(g.key);
  const title=gi===0?`<div class="pocket-cell title-cell"><div class="pocket-print title-card"><strong>KIM HEERIN</strong><span>VISUAL ARCHIVE<br>2022 — 2026</span><i aria-hidden="true"></i></div></div>`:"";
- const info=gi===0?INFO_CARDS.map(infoHTML).join(""):"";
+ // 소개·연락처 카드는 칸 수가 적은 속지부터 채워 양쪽 높이를 맞춥니다.
+ const n=[1+inGroup(GROUPS[0].key).length,inGroup(GROUPS[1].key).length],mine=[];
+ INFO_CARDS.forEach(c=>{const k=n[0]<=n[1]?0:1;n[k]++;if(k===gi)mine.push(c)});
+ const info=mine.map(infoHTML).join("");
  return `<div class="sheet" data-sheet="${g.key}"><p class="sheet-label"><b>${pad(gi)}</b>${g.ko}<span>${g.en} · ${String(list.length).padStart(2,"0")}</span></p><div class="pockets">${title}${list.map((p,i)=>cellHTML(p,i)).join("")}${info}</div></div>`;
 }
 // 오른쪽 인덱스 탭 = 이 사이트의 다른 화면들(지금 보고 있는 WORKS가 튀어나와 있음)

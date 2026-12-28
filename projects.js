@@ -43,11 +43,12 @@ window.PORTFOLIO_PROJECTS = [
   },
   {
     id: "cherry-picker",
-    group: "personal",
+    group: "contest",
     title: "CHERRY PICKER — 체리피커",
     short: "CHERRY PICKER",
     year: "2026",
     date: "2026.11",
+    award: "한국영상학회 학생 공모전 2026 최우수상",
     category: "AI Short Film",
     tools: ["ChatGPT", "Higgsfield Seedance 2.5", "Adobe Premiere Pro"],
     cover: "images/cherry-picker/cover.jpg",
