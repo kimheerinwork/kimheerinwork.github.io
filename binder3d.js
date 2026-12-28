@@ -55,7 +55,7 @@ function init() {
   const cnv = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
   const tex = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const FONT = '"Pretendard","Inter","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+  const FONT = '"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
 
   /* ── 비닐 구김: 높이맵 → 노멀맵 ── */
   function crinkleNormal(size, cols, rws, wrinkles, grid) {
@@ -152,7 +152,7 @@ function init() {
   const photos = []; const pickables = []; const labels = [];
   const loader = new THREE.TextureLoader();
   const sheetMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .42, depthWrite: false });
-  const printMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const printMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });   // 뒤에서 보면 사진 뒷면(흰색)
   const shadowTex = (() => { const c = cnv(128, 128), x = c.getContext("2d"), g = x.createRadialGradient(64, 64, 34, 64, 64, 64); g.addColorStop(0, "rgba(40,45,70,.38)"); g.addColorStop(1, "rgba(40,45,70,0)"); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return tex(c); })();
 
   function titleTexture() {
@@ -209,7 +209,7 @@ function init() {
   });
   // 접힌 상태에서 보이는 표지(왼쪽 속지 뒷면)
   const backCard = new THREE.Group(); backCard.position.set(-(SW / 2 + GAP / 2), 0, -.03); backCard.rotation.y = Math.PI; leaf.add(backCard);
-  backCard.add(new THREE.Mesh(new THREE.PlaneGeometry(1.06, 1.06), printMat)); { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: titleTex })); m.position.z = .002; backCard.add(m); }
+  backCard.add(new THREE.Mesh(new THREE.PlaneGeometry(1.06, 1.06), new THREE.MeshBasicMaterial({ color: 0xffffff }))); { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: titleTex })); m.position.z = .002; backCard.add(m); }
 
   /* ── 링 ── */
   const matcap = (() => { const c = cnv(256, 256), x = c.getContext("2d"); let g = x.createLinearGradient(0, 0, 0, 256);
@@ -233,7 +233,7 @@ function init() {
   });
 
   /* ── 배치(가로/세로)와 카메라 ── */
-  let portrait = false, needs = true;
+  let portrait = false, needs = true, tabX = CW / 2 + TAB_W / 2 - .05;
   const dirty = () => { needs = true; };
   function layout() {
     const w = book.clientWidth, h = book.clientHeight; if (!w || !h) return;
@@ -249,9 +249,11 @@ function init() {
     labels.forEach(({ lab, cx, si }) => {
       const w = lab.userData.w;
       if (!portrait) { lab.rotation.z = 0; lab.position.x = cx - SW / 2 + .06 + w / 2; lab.position.y = SH / 2 + .105; }
-      else { lab.rotation.z = Math.PI / 2; lab.position.x = cx + (si === 0 ? -1 : 1) * (SW / 2 + .105); lab.position.y = -SH / 2 + .06 + w / 2; }
+      else { lab.rotation.z = Math.PI / 2; lab.position.x = cx + (si === 0 ? -1 : 1) * (SW / 2 + .09); lab.position.y = -SH / 2 + .06 + w / 2; }
     });
     tabs.forEach(t => { t.label.rotation.z = portrait ? Math.PI / 2 : -Math.PI / 2; t.group.position.y = portrait ? -t.y : t.y; });
+    tabX = CW / 2 + TAB_W / 2 + (portrait ? .02 : -.05);
+    backCard.rotation.set(0, Math.PI, portrait ? Math.PI / 2 : 0);
     const top = portrait ? 86 : 96, bottom = portrait ? 26 : 40, side = portrait ? 14 : 40;      // 헤더 아래에 맞춤(px)
     const bw = portrait ? CH + .1 : FULL_W, bh = portrait ? FULL_W : CH + .3;
     const availW = w - side * 2, availH = h - top - bottom;
@@ -263,17 +265,16 @@ function init() {
   }
 
   /* ── 상태 ── */
-  let open = 0, openTarget = 0, openStart = 0, revealed = false;
+  let open = 0, openTarget = 0, openStart = 0;
   const tilt = { x: 0, y: 0, tx: 0, ty: 0 };
   const BASE_TILT = -.16;
   const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   function applyOpen(k) {
     leaf.rotation.y = (1 - k) * Math.PI;
+    leaf.position.z = (1 - k) * .14;   // 접혔을 때는 오른쪽 속지 위에 얹히도록 살짝 띄움
     binder.position.x = -(1 - k) * (SW / 2 + GAP / 2);
-    const front = k > .5;
-    sheetsData[0].items.forEach(it => { it.holder.visible = front && (it.title || revealed); });
-    backCard.visible = !front;
-    sheetsData[1].items.forEach(it => { it.holder.visible = it.title || revealed; });
+    labels.forEach(l => { l.lab.material.opacity = Math.max(0, (k - .6) / .4); });   // 묶음 이름표는 펼쳐지면서 나타남
+    backCard.visible = k < .5;   // 사진은 처음부터 포켓에 꽂혀 있고, 표지 카드만 접힌 동안 보임
   }
   applyOpen(0);
 
@@ -290,7 +291,7 @@ function init() {
       p.spin.position.set(0, p.lift * .07, p.lift * .2); p.spin.scale.setScalar(1 + p.lift * .05); p.spin.rotation.x = -p.lift * .08;
       p.img.material.opacity = p.dim; p.shadow.material.opacity = (.6 + p.lift * .4) * p.dim;
     }
-    for (const t of tabs) { const ts = t.hover || t.el.classList.contains("active") ? 1 : 0; if (Math.abs(ts - t.slide) > .002) { t.slide += (ts - t.slide) * .18; again = true; } else t.slide = ts; t.group.position.x = CW / 2 + TAB_W / 2 - .05 + t.slide * .07; }
+    for (const t of tabs) { const ts = t.hover || t.el.classList.contains("active") ? 1 : 0; if (Math.abs(ts - t.slide) > .002) { t.slide += (ts - t.slide) * .18; again = true; } else t.slide = ts; t.group.position.x = tabX + t.slide * .07; }
     renderer.render(scene, camera); needs = false;
     if (again) raf = requestAnimationFrame(frame);
   }
@@ -326,19 +327,25 @@ function init() {
   const v3 = new THREE.Vector3();
   function slot(id) {   // 인트로 사진이 날아가 앉을 화면 좌표(다 펼쳐진 상태 기준)
     const it = photos.find(p => p.id === id); if (!it) return null;
-    const po = open, pr = revealed, px = rig.rotation.x, py = rig.rotation.y; applyOpen(1); rig.rotation.set(BASE_TILT, 0, 0); scene.updateMatrixWorld(true);
+    const po = open, px = rig.rotation.x, py = rig.rotation.y; applyOpen(1); rig.rotation.set(BASE_TILT, 0, 0); scene.updateMatrixWorld(true);
     const r = canvas.getBoundingClientRect(), pt = (x, y) => { v3.set(x, y, 0); it.img.localToWorld(v3).project(camera); return [r.left + (v3.x + 1) / 2 * r.width, r.top + (1 - v3.y) / 2 * r.height]; };
     const a = pt(-.4, .4), b = pt(.4, .4), c = pt(-.4, -.4), d = pt(.4, -.4);
     applyOpen(po); rig.rotation.set(px, py, 0); scene.updateMatrixWorld(true);
     return { cx: (a[0] + b[0] + c[0] + d[0]) / 4, cy: (a[1] + b[1] + c[1] + d[1]) / 4, w: (Math.hypot(b[0] - a[0], b[1] - a[1]) + Math.hypot(d[0] - c[0], d[1] - c[1])) / 2, h: (Math.hypot(c[0] - a[0], c[1] - a[1]) + Math.hypot(d[0] - b[0], d[1] - b[1])) / 2, rot: 0 };
   }
+  function cover() {   // 닫힌 바인더 표지가 화면에서 차지하는 자리(인트로 사진들이 들어갈 곳)
+    const po = open, px = rig.rotation.x, py = rig.rotation.y; applyOpen(0); rig.rotation.set(BASE_TILT, 0, 0); scene.updateMatrixWorld(true);
+    const r = canvas.getBoundingClientRect(), pt = (x, y) => { v3.set(x, y, 0); backCard.localToWorld(v3).project(camera); return [r.left + (v3.x + 1) / 2 * r.width, r.top + (1 - v3.y) / 2 * r.height]; };
+    const a = pt(-.5, .5), b2 = pt(.5, .5), c = pt(-.5, -.5), d = pt(.5, -.5);
+    applyOpen(po); rig.rotation.set(px, py, 0); scene.updateMatrixWorld(true);
+    return { cx: (a[0] + b2[0] + c[0] + d[0]) / 4, cy: (a[1] + b2[1] + c[1] + d[1]) / 4, w: Math.hypot(b2[0] - a[0], b2[1] - a[1]), h: Math.hypot(c[0] - a[0], c[1] - a[1]) };
+  }
   const api = {
-    slot,
-    open(immediate) { openTarget = 1; if (immediate) { open = 1; applyOpen(1); } else openStart = performance.now() + 250; dirty(); },
-    reveal() { revealed = true; applyOpen(open); dirty(); }
+    slot, cover,
+    open(immediate, delay = 0) { openTarget = 1; if (immediate) { open = 1; applyOpen(1); } else openStart = performance.now() + delay; dirty(); }
   };
   window.BINDER3D = api;
-  if (document.body.classList.contains("ready") || document.querySelector("#intro")?.classList.contains("dispersing")) { api.reveal(); api.open(true); }
+  if (document.body.classList.contains("ready") || document.querySelector("#intro")?.classList.contains("dispersing")) api.open(true);
 
   addEventListener("resize", layout); new ResizeObserver(layout).observe(book);
   layout();

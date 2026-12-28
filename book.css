@@ -32,7 +32,6 @@
 .pocket-print{position:relative;display:block;width:100%;height:100%;padding:3.2%;background:#fff;box-shadow:0 1px 2px #3c415a2e,0 6px 14px #3c415a14;transition:transform .45s cubic-bezier(.2,.7,.2,1),box-shadow .45s}
 .stack-card{display:block;width:100%;height:100%;overflow:hidden;background:#ececf0}
 .stack-card img{display:block;width:100%;height:100%;object-fit:cover}
-.intro-active .stack-card{visibility:hidden}
 .cell-label{position:absolute;z-index:4;left:5.2%;right:5.2%;bottom:5.2%;padding:9px 11px;background:#fffffff0;font:500 13px/1.3 "Pretendard",var(--sans);letter-spacing:-.02em;opacity:0;transform:translateY(6px);transition:opacity .35s,transform .35s}
 .cell-label b{margin-right:8px;font:500 9px var(--sans);letter-spacing:.1em;color:var(--muted)}
 /* 타이틀 카드 */
@@ -61,8 +60,11 @@
 .index-tabs button:hover,.index-tabs button.active,.index-tabs button:focus-visible{width:46px;color:var(--ink);outline:0}
 
 /* 표지가 넘어가며 펼쳐짐 */
-.book.opening .book-inner{animation:book-shift 1.6s cubic-bezier(.3,.6,.2,1) .25s both}
-.book.opening .book-leaf{animation:leaf-open 1.6s cubic-bezier(.3,.6,.2,1) .25s both}
+/* 인트로 동안에는 접힌 채로 가운데에 있다가(사진은 이미 꽂혀 있음) 펼쳐집니다 */
+.intro-active .book:not(.opening) .book-inner{transform:translateX(-25%)}
+.intro-active .book:not(.opening) .book-leaf{transform:rotateY(180deg)}
+.book.opening .book-inner{animation:book-shift 1.6s cubic-bezier(.3,.6,.2,1) both}
+.book.opening .book-leaf{animation:leaf-open 1.6s cubic-bezier(.3,.6,.2,1) both}
 @keyframes book-shift{from{transform:translateX(-25%)}to{transform:none}}
 @keyframes leaf-open{from{transform:rotateY(180deg)}to{transform:rotateY(0)}}
 
@@ -71,6 +73,7 @@
  .book-inner{grid-template-columns:1fr;row-gap:46px;width:100%}
  .book-inner::before{inset:-12px}
  .book.opening .book-inner,.book.opening .book-leaf{animation:none}
+ .intro-active .book:not(.opening) .book-inner,.intro-active .book:not(.opening) .book-leaf{transform:none}
  .leaf-back,.rings{display:none}
  .sheet{padding:8px}
  .sheet-label{left:10px}

@@ -24,7 +24,7 @@ function sheetHTML(g,gi){
  return `<div class="sheet" data-sheet="${g.key}"><p class="sheet-label"><b>${pad(gi)}</b>${g.ko}<span>${g.en} · ${String(list.length).padStart(2,"0")}</span></p><div class="pockets">${title}${list.map((p,i)=>cellHTML(p,i)).join("")}</div></div>`;
 }
 function renderProjects(){
- canvas.innerHTML=`<section class="book" id="book" aria-label="Works"><div class="book-inner"><div class="book-leaf"><div class="leaf-front">${sheetHTML(GROUPS[0],0)}</div><div class="leaf-back" aria-hidden="true"><div class="title-card"><strong>KIM HEERIN</strong><span>VISUAL ARCHIVE<br>2022 — 2026</span><i></i></div></div></div><div class="book-right">${sheetHTML(GROUPS[1],1)}</div><div class="rings" aria-hidden="true">${"<i></i>".repeat(6)}</div><nav class="index-tabs" aria-label="Binder index">${GROUPS.map(g=>`<button type="button" data-focus="${g.key}">${g.ko}</button>`).join("")}<button type="button" data-panel="about-panel">ABOUT</button><button type="button" data-panel="contact-panel">CONTACT</button></nav></div></section>`;
+ canvas.innerHTML=`<section class="book" id="book" aria-label="Works"><div class="book-inner"><div class="book-leaf"><div class="leaf-front">${sheetHTML(GROUPS[0],0)}</div><div class="leaf-back" aria-hidden="true"><div class="title-card"><strong>KIM HEERIN</strong><span>VISUAL ARCHIVE<br>2022 — 2026</span><i></i></div></div></div><div class="book-right">${sheetHTML(GROUPS[1],1)}</div><div class="rings" aria-hidden="true">${"<i></i>".repeat(6)}</div><nav class="index-tabs" aria-label="Binder index">${GROUPS.map(g=>`<button type="button" data-focus="${g.key}">${g.ko}</button>`).join("")}<button type="button" data-panel="about-panel">ABOUT</button><button type="button" data-panel="contact-panel">CONTACT</button></nav></div><p class="stage-hint hint-l">HOVER TO PULL OUT<br>CLICK TO OPEN</p><p class="stage-hint hint-r">SCROLL FOR ABOUT ↓</p></section>`;
  $$("img",canvas).forEach(safeImage);renderMinimap();renderArchive();
 }
 // 인덱스 탭: 해당 속지만 또렷하게(다시 누르면 해제), 좁은 화면에서는 그 속지로 이동
@@ -37,40 +37,45 @@ function renderMinimap(){const dots=$("#minimap-dots");dots.innerHTML=projects.m
 function updateMinimap(){const v=$("#minimap-view");if(!v)return;const w=Math.min(100,(innerWidth/(WORLD.w*camera.scale))*100),h=Math.min(100,(innerHeight/(WORLD.h*camera.scale))*100);v.style.width=w+"%";v.style.height=h+"%";v.style.left=Math.max(0,Math.min(100-w,(-camera.x/(WORLD.w*camera.scale))*100))+"%";v.style.top=Math.max(0,Math.min(100-h,(-camera.y/(WORLD.h*camera.scale))*100))+"%"}
 function beginIntro(){
  if(matchMedia("(prefers-reduced-motion: reduce)").matches){finishIntro(true);return}
- introState="FALLING";pile.innerHTML=projects.slice(0,8).map((p,i)=>{
-   const width=.9*(innerWidth<768?Math.min(220,innerWidth*.5):Math.min(310,Math.max(220,innerWidth*.22)));
+ const list=projects.slice(0,8);
+ introState="FALLING";pile.innerHTML=list.map((p,i)=>{
+   const width=.8*(innerWidth<768?Math.min(210,innerWidth*.46):Math.min(300,Math.max(210,innerWidth*.2)));
    const spread=Math.min(innerWidth*.15,190);
    const x=[-.85,.55,-.38,.8,0,-.65,.35,0][i%8]*spread-width/2;
-   const y=-Math.min(innerHeight*.28,220)-i*16;
+   const y=-Math.min(innerHeight*.24,200)-i*15;
    const r=[-6,5,-3,6,-1,3,-4,2][i%8],tilt=[57,53,49,46,42,40,38,36][i%8];
-   return `<div class="intro-card falling" style="width:${width}px;--delay:${.8+i*.45}s;--duration:${1.35+(i%3)*.12}s;--start-x:${x*1.2}px;--start-r:${r}deg;--pile-x:${x}px;--pile-y:${y}px;--pile-r:${r}deg;--pile-tilt:${tilt}deg;z-index:${i+1}"><img src="${thumb(p)}" alt="" decoding="async"></div>`
+   return `<div class="intro-card falling" style="width:${width}px;--delay:${.9+i*.32}s;--duration:${1.35+(i%3)*.12}s;--start-x:${x*1.2}px;--start-r:${r}deg;--pile-x:${x}px;--pile-y:${y}px;--pile-r:${r}deg;--pile-tilt:${tilt}deg;z-index:${i+1}"><img src="${thumb(p)}" alt="" decoding="async"${p.coverPosition?` style="object-position:${p.coverPosition}"`:""}></div>`
  }).join("");
- introTimer=setTimeout(()=>{introState="WAITING";intro.classList.add("waiting")},900+projects.slice(0,8).length*420+1250);
+ // 왼쪽 아래 카운터: 사진이 다 쌓이면 READY
+ const total=900+list.length*320+1300,t0=performance.now(),count=$("#intro-count"),bar=$("#intro-bar"),status=$("#intro-status");
+ (function tick(){const k=Math.min(1,(performance.now()-t0)/total);if(count)count.textContent=String(Math.round(k*100)).padStart(3,"0");if(bar)bar.style.transform=`scaleX(${k})`;if(k<1){if(introState==="FALLING")requestAnimationFrame(tick)}else if(status)status.textContent="READY"})();
+ introTimer=setTimeout(()=>{introState="WAITING";intro.classList.add("waiting")},total);
 }
 function finishIntro(immediate=false){
  if(introState==="READY"||introState==="DISPERSING")return;
  clearTimeout(introTimer);introState="DISPERSING";intro.classList.remove("waiting");
- const complete=()=>{introState="READY";intro.hidden=true;document.body.classList.remove("intro-active");document.body.classList.add("ready");window.BINDER3D?.reveal();window.BINDER3D?.open(true);};
+ const complete=()=>{introState="READY";intro.hidden=true;document.body.classList.remove("intro-active");document.body.classList.add("ready");window.BINDER3D?.open(true);};
  if(immediate||matchMedia("(prefers-reduced-motion: reduce)").matches){complete();return}
  const cards=$$(".intro-card",pile),book=$("#book");
  // Preserve each print's current pose, including a click during its fall.
  const poses=cards.map(card=>({transform:getComputedStyle(card).transform,w:card.offsetWidth,h:card.offsetHeight}));
- // 책이 다 펼쳐진 상태에서 각 사진이 꽂힐 자리를 먼저 잰 뒤, 펼쳐지는 동작을 시작합니다.
- const slots=cards.map((card,i)=>{const s3=window.BINDER3D?.slot(projects[i].id);if(s3)return s3;const t=$(`.stack-card[data-id="${projects[i].id}"]`,canvas);if(!t)return null;const r=t.getBoundingClientRect();return {cx:r.left+r.width/2,cy:r.top+r.height/2,w:t.offsetWidth,h:t.offsetHeight,rot:parseFloat(t.style.getPropertyValue("--r"))||0}});
- intro.classList.add("dispersing");book.classList.add("opening");window.BINDER3D?.open();
+ // 쌓인 사진들이 닫힌 바인더 속으로 들어간 뒤, 사진이 꽂힌 채로 바인더가 펼쳐집니다.
+ const size=Math.min(innerWidth*.3,innerHeight*.34,330);
+ const cover=window.BINDER3D?.cover()||{cx:innerWidth/2,cy:innerHeight/2+30,w:size,h:size};
+ const OPEN_AT=800;
+ intro.classList.add("dispersing");window.BINDER3D?.open(false,OPEN_AT);setTimeout(()=>book.classList.add("opening"),OPEN_AT);
  const motions=cards.map((card,i)=>{
-   const pose=poses[i],slot=slots[i];if(!slot){card.style.opacity=0;return Promise.resolve()}
-   const x=slot.cx-innerWidth/2,y=slot.cy-innerHeight,sx=slot.w/pose.w,sy=slot.h/pose.h;
+   const pose=poses[i],tw=cover.w*.62,x=cover.cx-innerWidth/2,y=cover.cy-innerHeight,sx=tw/pose.w,sy=tw/pose.h,r=i%2?3:-3;
    card.style.animation="none";card.style.transformOrigin="0 0";
-   const end=`translate3d(${x}px,${y}px,0) rotate(${slot.rot}deg) translate(${-slot.w/2}px,${-slot.h/2}px) scale(${sx},${sy})`;
-   const mid=`translate3d(${x+(i%2?45:-45)}px,${y-60}px,0) rotate(${i%2?4:-4}deg) translate(${-slot.w/2}px,${-slot.h/2}px) scale(${sx*1.1},${sy*1.1})`;
-   const flight=card.animate([{transform:pose.transform},{transform:pose.transform+" scale(.97)",offset:.07},{transform:mid,offset:.55},{transform:end}],{duration:2300+i*70,easing:"cubic-bezier(.22,.65,.25,1)",fill:"forwards"});
+   const at=(dx,dy,rot,k)=>`translate3d(${x+dx}px,${y+dy}px,0) rotate(${rot}deg) translate(${-tw*k/2}px,${-tw*k/2}px) scale(${sx*k},${sy*k})`;
+   const flight=card.animate([{transform:pose.transform,opacity:1},{transform:pose.transform+" scale(.97)",opacity:1,offset:.08},{transform:at(i%2?40:-40,-70,r*2,1.12),opacity:1,offset:.55},{transform:at(0,0,r,1),opacity:1,offset:.86},{transform:at(0,0,0,.92),opacity:0}],{duration:1000+i*40,delay:i*60,easing:"cubic-bezier(.3,.6,.25,1)",fill:"both"});
    return flight.finished.catch(()=>{});
  });
- Promise.all(motions).then(complete);
+ Promise.all([...motions,new Promise(r=>setTimeout(r,OPEN_AT+1800))]).then(complete);
 }
-function renderArchive(){const cats=["ALL",...new Set(projects.flatMap(p=>p.category.split("/").map(v=>v.trim().toUpperCase())) )];$("#archive-filters").innerHTML=cats.map((c,i)=>`<button type="button" class="${i===0?"active":""}" data-filter="${c}">${c}</button>`).join("");filterArchive("ALL")}
-function filterArchive(filter){$("#archive-index").innerHTML=projects.filter(p=>filter==="ALL"||p.category.toUpperCase().includes(filter)).map(p=>{const i=projects.indexOf(p);return `<button class="archive-row" type="button" data-project="${p.id}"><span>${pad(i)}</span><strong>${p.title}</strong><span>${p.category}</span><span>${p.year}</span></button>`}).join("")}
+// 아카이브 필터: 전체 / 공모전작 / 개인작
+function renderArchive(){const f=[["ALL","ALL",projects.length],...GROUPS.map(g=>[g.key,g.ko,inGroup(g.key).length])];$("#archive-filters").innerHTML=f.map(([k,l,n],i)=>`<button type="button" class="${i===0?"active":""}" data-filter="${k}">${l}<small>${String(n).padStart(2,"0")}</small></button>`).join("");filterArchive("ALL")}
+function filterArchive(filter){$("#archive-index").innerHTML=projects.filter(p=>filter==="ALL"||groupOf(p)===filter).map(p=>{const i=projects.indexOf(p);return `<button class="archive-row" type="button" data-project="${p.id}"><span>${pad(i)}</span><strong>${p.title}</strong><span>${p.category}</span><span>${p.year}</span></button>`}).join("")}
 function paragraphs(text){return (text||"").split("\n\n").map(v=>`<p>${v}</p>`).join("")}
 function projectDescription(p){
  if(!p.sections)return `<div class="detail-description"><p>DESCRIPTION</p><section lang="ko"><h2>한국어 설명</h2>${paragraphs(p.descriptionKo||p.description)}</section><section lang="en"><h2>ENGLISH DESCRIPTION</h2>${paragraphs(p.descriptionEn||p.description)}</section></div>`;

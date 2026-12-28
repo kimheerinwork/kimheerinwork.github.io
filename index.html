@@ -5,20 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>KIM HEERIN — Visual Archive</title>
   <meta name="description" content="KIM HEERIN의 그래픽 디자인, 브랜딩, 패션, 영상 작업을 모은 인터랙티브 비주얼 아카이브입니다.">
-  <meta name="theme-color" content="#f4f4f1">
+  <meta name="theme-color" content="#b8d1c8">
   <link rel="canonical" href="https://kimheerinwork.github.io/">
   <meta property="og:title" content="KIM HEERIN — Visual Archive">
   <meta property="og:description" content="Works, ideas and visual stories by KIM HEERIN.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://kimheerinwork.github.io/">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="preload" href="fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
   <link rel="stylesheet" href="style.css?v=21">
   <link rel="stylesheet" href="refinements.css?v=27">
   <link rel="stylesheet" href="identity.css?v=28">
-  <link rel="stylesheet" href="book.css?v=3">
+  <link rel="stylesheet" href="book.css?v=4">
+  <link rel="stylesheet" href="polish.css?v=1">
 </head>
 <body class="intro-active">
   <a class="skip-link" href="#archive-list">Skip to archive</a>
@@ -28,9 +28,12 @@
   </header>
   <main id="home">
     <section class="intro" id="intro" aria-label="Portfolio introduction">
-      <div class="intro-title"><img class="intro-logo" src="images/kimheerin-logo.png" width="471" height="138" alt="KIM HEERIN"><span>VISUAL ARCHIVE</span><span>2022 — 2026</span></div>
+      <p class="intro-meta meta-tl">KIM HEERIN<br>PORTFOLIO ©2026</p>
+      <p class="intro-meta meta-tr">GRAPHIC DESIGNER<br>SOUTH KOREA</p>
+      <div class="intro-title"><img class="intro-logo" src="images/kimheerin-logo.png" width="471" height="138" alt="KIM HEERIN"><span class="intro-sub">Visual Archive</span><span class="intro-years">2022 — 2026</span></div>
       <div class="intro-pile" id="intro-pile" aria-hidden="true"></div>
-      <p class="intro-prompt" id="intro-prompt">CLICK ANYWHERE <span>TO DISPERSE THE ARCHIVE</span></p>
+      <p class="intro-prompt" id="intro-prompt"><i aria-hidden="true"></i>CLICK ANYWHERE <span>TO OPEN THE BINDER</span></p>
+      <p class="intro-meta meta-bl" aria-hidden="true"><span id="intro-count">000</span><span class="intro-bar"><i id="intro-bar"></i></span><span id="intro-status">LOADING WORKS</span></p>
       <button class="intro-skip" id="intro-skip" type="button">SKIP INTRO</button>
     </section>
     <section class="canvas-viewport" id="canvas-viewport" aria-label="Interactive project canvas">
@@ -58,8 +61,9 @@
   </aside>
   <div class="project-overlay" id="project-overlay" role="dialog" aria-modal="true" aria-labelledby="overlay-title" hidden><div class="project-bar"><button type="button" id="overlay-close">← BACK TO CANVAS</button><p id="overlay-number"></p></div><article id="overlay-content"></article></div>
   <div class="cursor" id="cursor" aria-hidden="true"><span>DRAG</span></div>
-  <script src="projects.js?v=32"></script><script src="script.js?v=33"></script>
+  <script src="projects.js?v=32"></script><script src="script.js?v=34"></script>
   <script src="identity.js?v=28"></script>
-  <script type="module" src="binder3d.js?v=1"></script>
+  <script src="polish.js?v=1"></script>
+  <script type="module" src="binder3d.js?v=2"></script>
 </body>
 </html>
