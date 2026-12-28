@@ -390,9 +390,9 @@ function init() {
     return hit ? hit.object.userData.item : null;
   }
   function setHover(item, e) {
-    if (hovered !== item) { if (hovered) hovered.hover = false; hovered = item; if (item) item.hover = true; canvas.style.cursor = item ? "pointer" : ""; dirty(); }
-    if (item && item.cell?.info && e && e.pointerType === "mouse") { tip.innerHTML = `${item.cell.name}<small>${item.cell.ko} →</small>`; tip.style.transform = `translate(${e.clientX + 18}px,${e.clientY + 18}px)`; tip.classList.add("on"); }
-    else if (item && !item.tab && e && e.pointerType === "mouse") { tip.innerHTML = `<b>${String(photos.filter(p => p.sheet === item.sheet).indexOf(item) + 1).padStart(2, "0")}</b>${item.p?.title || ""}<small>${item.p?.award ? item.p.award + " · " : ""}${item.p?.category || ""} · ${item.p?.year || ""} — 눌러서 보기</small>`; tip.style.transform = `translate(${e.clientX + 18}px,${e.clientY + 18}px)`; tip.classList.add("on"); }
+    if (hovered !== item) { if (hovered) hovered.hover = false; hovered = item; if (item) item.hover = true; canvas.style.cursor = item ? "pointer" : ""; canvas.dataset.hover = item ? (item.tab || item.cell?.info ? "open" : "photo") : ""; dirty(); }
+    if (item && item.cell?.info && e && e.pointerType === "mouse") { tip.innerHTML = `${item.cell.name}<small>${item.cell.ko} →</small>`; tip.style.transform = `translate(${e.clientX + 46}px,${e.clientY + 30}px)`; tip.classList.add("on"); }
+    else if (item && !item.tab && e && e.pointerType === "mouse") { tip.innerHTML = `<b>${String(photos.filter(p => p.sheet === item.sheet).indexOf(item) + 1).padStart(2, "0")}</b>${item.p?.title || ""}<small>${item.p?.award ? item.p.award + " · " : ""}${item.p?.category || ""} · ${item.p?.year || ""} — 눌러서 보기</small>`; tip.style.transform = `translate(${e.clientX + 46}px,${e.clientY + 30}px)`; tip.classList.add("on"); }
     else tip.classList.remove("on");
   }
   const ready = () => document.body.classList.contains("ready") && open === 1;

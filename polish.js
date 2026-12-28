@@ -177,6 +177,61 @@ void main(){
   if (menu) new MutationObserver(() => { if (menu.open) prepare(menu); }).observe(menu, { attributes: true, attributeFilter: ["open"] });
   const world = $("#canvas-world"); if (world) prepare(world);
 
+  /* ───────── ③ 마우스 포인터 ─────────
+     불가사리 커서는 그대로 두고, 그 뒤를 민트 고리가 한 박자 늦게 따라옵니다.
+     누를 수 있는 곳에서는 고리가 커지며 VIEW·OPEN·PLAY·CLOSE가 뜨고, 움직이면 작은 별이 피어올랐다 사라지고, 누르면 별이 터집니다. */
+  if (matchMedia("(hover:hover) and (pointer:fine)").matches) {
+    const ring = document.createElement("div"); ring.className = "ptr"; ring.setAttribute("aria-hidden", "true"); ring.innerHTML = "<span></span>";
+    const label = ring.firstChild, cv = document.createElement("canvas"); cv.className = "ptr-trail"; cv.setAttribute("aria-hidden", "true");
+    document.body.append(cv, ring);
+    const g = cv.getContext("2d"), dpr = Math.min(devicePixelRatio || 1, 2), COLORS = ["#5fa893", "#a9adf0", "#f7a8c2", "#ffffff", "#5fa893"];
+    let x = innerWidth / 2, y = innerHeight / 2, rx = x, ry = y, vx = 0, vy = 0, raf = 0, shown = false, lx = x, ly = y, parts = [];
+    const fit = () => { cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); }; fit(); addEventListener("resize", fit);
+    const emit = (n, burst) => { if (reduced) return; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, sp = burst ? 1.6 + Math.random() * 2.6 : 0;
+      parts.push({ x: x + (Math.random() - .5) * (burst ? 6 : 14), y: y + (Math.random() - .5) * (burst ? 6 : 14), vx: burst ? Math.cos(a) * sp : (Math.random() - .5) * .35, vy: burst ? Math.sin(a) * sp : -.2 - Math.random() * .5,
+        r: (burst ? 4 : 2.6) + Math.random() * 4, rot: Math.random() * 6.283, vr: (Math.random() - .5) * .12, life: 0, max: (burst ? 34 : 46) + Math.random() * 30, col: COLORS[Math.floor(Math.random() * COLORS.length)] }); }
+      if (parts.length > 90) parts.splice(0, parts.length - 90); };
+    function frame() {
+      raf = 0;
+      vx = (vx + (x - rx) * .16) * .64; vy = (vy + (y - ry) * .16) * .64; rx += vx; ry += vy;
+      ring.style.transform = `translate3d(${rx}px,${ry}px,0)`;
+      g.clearRect(0, 0, innerWidth, innerHeight);
+      for (let i = parts.length - 1; i >= 0; i--) {
+        const p = parts[i]; if (++p.life > p.max) { parts.splice(i, 1); continue; }
+        p.x += p.vx; p.y += p.vy; p.vx *= .95; p.vy = p.vy * .95 - .012; p.rot += p.vr;       // 천천히 위로 떠오르며 사라짐
+        const k = p.life / p.max, r = p.r * (1 - k * .55);
+        g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.globalAlpha = Math.min(1, k * 6) * (1 - k); g.fillStyle = p.col; g.beginPath();
+        for (let j = 0; j < 8; j++) { const rr = j % 2 ? r * .3 : r, a = j / 8 * 6.283; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+        g.closePath(); g.fill(); g.restore();
+      }
+      if (parts.length || Math.abs(x - rx) + Math.abs(y - ry) > .3 || Math.abs(vx) + Math.abs(vy) > .05) raf = requestAnimationFrame(frame);
+    }
+    const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+    function kindOf(t) {
+      if (!t || !t.closest) return "";
+      const c3 = t.classList.contains("binder-canvas") ? t.dataset.hover : "";
+      if (t.closest(".yt-play")) return "PLAY";
+      if (t.closest("[data-project]") || c3 === "photo") return "VIEW";
+      if (t.closest("[data-close-panel],[data-menu-close],#overlay-close")) return "CLOSE";
+      if (t.closest("#intro") && !t.closest("#intro-skip")) return "OPEN";
+      if (c3 || t.closest(".pocket-cell[data-panel],.index-tabs button")) return "OPEN";
+      return t.closest("a,button,[role=button]") ? "·" : "";
+    }
+    addEventListener("pointermove", e => {
+      if (e.pointerType !== "mouse") return;
+      x = e.clientX; y = e.clientY;
+      if (!shown) { shown = true; rx = lx = x; ry = ly = y; ring.classList.add("on"); }
+      if (Math.hypot(x - lx, y - ly) > 30) { emit(1, false); lx = x; ly = y; }
+      const k = kindOf(e.target); ring.classList.toggle("hot", k === "·"); ring.classList.toggle("label", k.length > 1); if (k.length > 1) label.textContent = k; else if (label.textContent) label.textContent = "";
+      kick();
+    }, { passive: true });
+    addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") return; ring.classList.add("down"); emit(10, true); kick(); }, { passive: true });
+    addEventListener("pointerup", () => ring.classList.remove("down"), { passive: true });
+    document.documentElement.addEventListener("mouseleave", () => { shown = false; ring.classList.remove("on"); });
+    // 메뉴(dialog)는 맨 위 층에 뜨므로, 열려 있는 동안에는 포인터 효과를 그 안으로 옮김
+    if (menu) new MutationObserver(() => (menu.open ? menu : document.body).append(cv, ring)).observe(menu, { attributes: true, attributeFilter: ["open"] });
+  }
+
   /* 스크롤하면 헤더 뒤가 살짝 흐려지게 */
   const vp = $("#canvas-viewport"), header = $(".site-header");
   if (vp && header) vp.addEventListener("scroll", () => header.classList.toggle("scrolled", vp.scrollTop > 40), { passive: true });

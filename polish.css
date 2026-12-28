@@ -181,3 +181,13 @@ h1,h2,h3{text-wrap:balance}p{text-wrap:pretty}
 
 /* 아카이브 목록의 수상 표시 */
 .award-chip{display:inline-block;margin-left:14px;padding:5px 11px 4px;border-radius:999px;background:linear-gradient(120deg,#a9d2c3,#e9f7f1 42%,#b8d1c8 62%,#c9cdf2);box-shadow:inset 0 1px 1px #ffffffd0,0 1px 3px #283c3433;color:#16211d;font:600 12px var(--sans);font-style:normal;letter-spacing:-.01em;vertical-align:middle;transform:translateY(-.15em)}
+
+/* ───────── 마우스 포인터: 따라오는 민트 고리 + 별 ───────── */
+.ptr{position:fixed;left:0;top:0;z-index:9998;width:0;height:0;pointer-events:none;opacity:0;transition:opacity .35s}
+.ptr.on{opacity:1}
+.ptr span{position:absolute;left:0;top:0;box-sizing:border-box;width:38px;height:38px;margin:-19px 0 0 -19px;display:grid;place-items:end center;padding-bottom:8px;border-radius:50%;border:1px solid #3d564d80;font:400 9px var(--mono);letter-spacing:.14em;color:#16211d;white-space:nowrap;transition:width .4s var(--ease),height .4s var(--ease),margin .4s var(--ease),background-color .35s,border-color .35s,transform .25s var(--ease)}
+.ptr.hot span{width:54px;height:54px;margin:-27px 0 0 -27px;background:#b8d1c866;border-color:#8fbfae}
+.ptr.label span{width:78px;height:78px;margin:-39px 0 0 -39px;background:#b8d1c8d1;border-color:#ffffffb3;box-shadow:0 6px 20px #3d564d2e,inset 0 2px 3px #ffffffa6}
+.ptr.down span{transform:scale(.8)}
+.ptr-trail{position:fixed;inset:0;z-index:9997;width:100%;height:100%;pointer-events:none}
+.identity-menu>.ptr,.identity-menu>.ptr-trail{position:fixed;z-index:9998}
