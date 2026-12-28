@@ -3,13 +3,15 @@
 새 프로젝트 추가 방법
 1. images/project06 같은 새 폴더를 만듭니다.
 2. cover.jpg와 상세 이미지(01.jpg, 02.jpg...)를 넣습니다.
-3. 아래 프로젝트 객체 하나를 복사해 내용과 이미지 경로를 바꿉니다.
+3. group은 공모전작이면 "contest", 개인작이면 "personal"로 적습니다.
+3-1. 아래 프로젝트 객체 하나를 복사해 내용과 이미지 경로를 바꿉니다.
 4. canvas의 x, y는 작품 위치, size는 hero/wide/large/medium/portrait 중 하나,
    rotation은 기울기입니다. 인트로·캔버스·아카이브·상세페이지가 자동 생성됩니다.
 */
 window.PORTFOLIO_PROJECTS = [
   {
     id: "kkumteo",
+    group: "contest",
     title: "꿈터",
     subtitle: "Dream Yard",
     year: "2025",
@@ -31,6 +33,7 @@ window.PORTFOLIO_PROJECTS = [
   },
   {
     id: "hong-berry",
+    group: "contest",
     title: "‘딸기요정’ 홍베리",
     subtitle: "Hong Berry — Strawberry Fairy Character Design",
     year: "2025",
@@ -51,6 +54,7 @@ window.PORTFOLIO_PROJECTS = [
   },
   {
     id: "coyseio-ai-fashion-film",
+    group: "personal",
     title: "COYSEIO 재해석 필름",
     subtitle: "COYSEIO Reinterpretation — AI Fashion Concept Film",
     year: "2026",
@@ -70,6 +74,7 @@ window.PORTFOLIO_PROJECTS = [
   },
   {
     id: "japanese-food-calendar",
+    group: "personal",
     title: "2026 캘린더",
     subtitle: "Japanese Food-Themed Calendar Design",
     year: "2025",
@@ -95,6 +100,7 @@ window.PORTFOLIO_PROJECTS = [
   },
   {
     id: "selfish-symbiosis",
+    group: "personal",
     title: "이기적공생",
     subtitle: "Selfish Symbiosis",
     year: "2022",
@@ -113,6 +119,7 @@ window.PORTFOLIO_PROJECTS = [
   }
   ,{
     id: "heekaru-brand-concept-film",
+    group: "personal",
     title: "HEEKARU Brand Concept Film",
     year: "2026",
     date: "2026.09.16",
@@ -142,6 +149,7 @@ window.PORTFOLIO_PROJECTS = [
   }
   ,{
     id: "dado",
+    group: "contest",
     title: "DADO — 한라수목원 힐링 문화공간",
     year: "2026",
     date: "2026.07.30",

@@ -1,0 +1,95 @@
+/* 책처럼 펼쳐지는 메인(공모전작 / 개인작)과, 사진이 꽂힌 파일 보기 */
+:root{--page:#fbfbf8;--folder:#e9ece7;--pocket:#f5f6f2;--slit:#b4bab3;--mint-deep:#5f8479}
+#project-canvas{display:block;max-width:none;margin:0;padding:0}
+#project-canvas[data-view="file"] .book{display:none}
+
+/* ── 책 ── */
+.intro{transition:opacity .8s ease,visibility .8s,background-color .9s ease}
+.intro.dispersing{background-color:transparent}
+.book{min-height:100vh;min-height:100svh;display:grid;place-items:center;align-content:center;gap:26px;padding:110px 4vw 50px}
+.book-inner{position:relative;display:grid;grid-template-columns:1fr 1fr;width:min(1120px,90vw);height:min(66vh,620px);perspective:2400px;filter:drop-shadow(0 26px 34px #183b3026)}
+.book-leaf{position:relative;transform-origin:right center;transform-style:preserve-3d}
+.leaf-front,.leaf-back{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.leaf-back{transform:rotateY(180deg);display:grid;place-content:center;justify-items:center;gap:14px;background:linear-gradient(120deg,#a9c6bb,#c3dad1);font-size:10px;letter-spacing:.14em}
+.leaf-back img{width:min(240px,60%);height:auto}
+.book-right{position:relative}
+.book-page{position:relative;display:grid;grid-template-rows:auto auto 1fr auto;gap:10px;width:100%;height:100%;padding:clamp(18px,2.6vw,36px);background:var(--page);border:1px solid var(--line);text-align:left;overflow:hidden;transition:background-color .4s}
+.leaf-front .book-page{border-right:0;background-image:linear-gradient(to left,#0000001c,#0000 9%)}
+.book-right .book-page{border-left:0;background-image:linear-gradient(to right,#0000001c,#0000 9%)}
+.book-spine{position:absolute;left:50%;top:0;bottom:0;width:1px;background:#00000026;pointer-events:none}
+.page-no{font-size:10px;letter-spacing:.1em;color:var(--muted)}
+.page-title{font:500 clamp(28px,3.8vw,56px)/1.05 "Pretendard",var(--sans);letter-spacing:-.04em}
+.page-title small{display:block;margin-top:10px;font:500 10px var(--sans);letter-spacing:.14em;color:var(--muted)}
+.page-stack{position:relative;display:block;min-height:0;margin-top:6px}
+.stack-card{position:absolute;display:block;width:48%;aspect-ratio:4/3;overflow:hidden;background:var(--line);transform:rotate(var(--r));box-shadow:0 6px 10px #183b3030,0 16px 28px #183b3022;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.stack-card img{display:block;width:100%;height:100%;object-fit:cover}
+.intro-active .stack-card{visibility:hidden}
+.page-foot{display:flex;justify-content:space-between;align-items:flex-end;font-size:10px;letter-spacing:.1em}
+.page-open{padding-bottom:3px;border-bottom:1px solid transparent;transition:border-color .35s}
+.book-hint{margin:0;font-size:10px;letter-spacing:.14em;color:var(--muted);opacity:0;transition:opacity .7s .3s}
+.ready .book-hint{opacity:1}
+@media(hover:hover){
+ .book-page:hover{background-color:#fff}
+ .book-page:hover .stack-card{transform:rotate(calc(var(--r) * 1.7)) translateY(-8px)}
+ .book-page:hover .page-open{border-color:var(--ink)}
+}
+.book-page:focus-visible,.pocket-item:focus-visible,.file-tab:focus-visible,.file-back:focus-visible{outline:1px solid var(--ink);outline-offset:-6px}
+/* 표지가 넘어가며 펼쳐짐: 접힌 책은 가운데에 있다가 펼쳐지면서 제자리로 */
+.book.opening .book-inner{animation:book-shift 1.6s cubic-bezier(.3,.6,.2,1) .25s both}
+.book.opening .book-leaf{animation:leaf-open 1.6s cubic-bezier(.3,.6,.2,1) .25s both}
+@keyframes book-shift{from{transform:translateX(-25%)}to{transform:none}}
+@keyframes leaf-open{from{transform:rotateY(180deg)}to{transform:rotateY(0)}}
+
+/* ── 파일 ── */
+.file{min-height:100vh;min-height:100svh;padding:120px 4vw 70px}
+.file:not([hidden]){animation:file-in .6s cubic-bezier(.2,.7,.2,1) both}
+@keyframes file-in{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
+.file-head{display:flex;justify-content:space-between;align-items:flex-end;max-width:1220px;margin:0 auto}
+.file-back{padding:0 0 14px;font-size:10px;letter-spacing:.1em}
+.file-tabs{display:flex;gap:4px}
+.file-tab{position:relative;top:1px;padding:12px 22px 11px;border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;background:#dfe5e0;color:var(--muted);font:500 14px "Pretendard",var(--sans);letter-spacing:-.02em;transition:background-color .3s,color .3s}
+.file-tab small{margin-left:8px;font:400 10px var(--sans);letter-spacing:.08em}
+.file-tab.active{background:var(--folder);color:var(--ink);z-index:1}
+.file-body{max-width:1220px;margin:0 auto;padding:clamp(22px,3.4vw,46px);background:var(--folder);border:1px solid var(--line);border-radius:12px 0 12px 12px}
+.file-label{display:flex;align-items:baseline;gap:22px;flex-wrap:wrap;font-size:10px;letter-spacing:.1em;color:var(--muted)}
+.file-label p{margin:0}
+.file-label h2{margin:0;font:500 clamp(28px,3.4vw,48px)/1.05 "Pretendard",var(--sans);letter-spacing:-.04em;color:var(--ink)}
+.file-label h2 span{margin-left:14px;font:500 10px var(--sans);letter-spacing:.14em;color:var(--muted)}
+.file-pockets{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:60px clamp(24px,3vw,44px);align-items:end;margin-top:clamp(40px,5vw,70px)}
+.pocket-item{position:relative;display:block;width:100%;padding:0;text-align:left}
+/* 사진: 아래쪽이 포켓 뒤로 들어가 꽂혀 있는 모양 */
+.print{display:block;width:86%;margin:0 auto;padding:7px;background:#fff;box-shadow:0 3px 6px #183b3026,0 12px 22px #183b301c;transform:rotate(var(--r));transition:transform .45s cubic-bezier(.2,.7,.2,1);animation:print-drop .7s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i) * 90ms + .15s)}
+.print img{display:block;width:100%;max-height:280px;object-fit:cover;object-position:top}
+@keyframes print-drop{from{opacity:0;transform:translateY(-70px) rotate(calc(var(--r) * 3))}to{opacity:1;transform:rotate(var(--r))}}
+.pocket{position:relative;z-index:2;display:block;margin-top:-56px;padding:16px 16px 18px;background:var(--pocket);border:1px solid var(--line);border-top:2px solid var(--slit);border-radius:0 0 6px 6px;box-shadow:0 -9px 12px -10px #0000006e}
+.pocket-no{display:block;margin-bottom:8px;font-size:10px;letter-spacing:.1em;color:var(--muted)}
+.pocket strong{display:block;font:500 17px/1.25 "Pretendard",var(--sans);letter-spacing:-.03em}
+.pocket small{display:block;margin-top:8px;font-size:10px;line-height:1.5;color:var(--muted)}
+.pocket em{display:block;margin-top:8px;font-style:normal;font-size:10px;color:var(--mint-deep)}
+.pocket-view{display:block;margin-top:14px;font-size:10px;letter-spacing:.08em;opacity:0;transition:opacity .35s}
+@media(hover:hover){
+ .pocket-item:hover .print{transform:translateY(-24px) rotate(0)}
+ .pocket-item:hover .pocket-view{opacity:1}
+}
+.pocket-item:focus-visible .print,.pocket-item:active .print{transform:translateY(-24px) rotate(0)}
+
+@media(max-width:767px){
+ .book{padding:96px 16px 40px;gap:20px}
+ .book-inner{width:100%;height:min(62vh,520px)}
+ .book-page{padding:14px 12px}
+ .page-title{font-size:25px}
+ .page-title small{font-size:8px;letter-spacing:.08em}
+ .stack-card{width:58%}
+ .page-foot{font-size:8px;letter-spacing:.04em}
+ .file{padding:96px 16px 50px}
+ .file-head{align-items:flex-end}
+ .file-tab{padding:10px 13px 9px;font-size:13px}
+ .file-tab small{margin-left:5px}
+ .file-body{padding:20px 14px 26px}
+ .file-pockets{grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 12px}
+ .print{padding:4px}
+ .print img{max-height:210px}
+ .pocket{margin-top:-34px;padding:11px 10px 13px}
+ .pocket strong{font-size:14px}
+ .pocket-view{display:none}
+}

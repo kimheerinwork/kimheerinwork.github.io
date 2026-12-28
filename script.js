@@ -12,11 +12,26 @@ const WORLD={w:4000,h:2800};let camera={x:0,y:0,scale:1},drag=null,lastFocus=nul
 const defaultCanvas=[{x:520,y:420,size:"hero",rotation:-1.5},{x:1760,y:330,size:"medium",rotation:2},{x:2850,y:620,size:"wide",rotation:-1},{x:1180,y:1660,size:"portrait",rotation:1.2},{x:2540,y:1770,size:"large",rotation:-2}];
 function titleHTML(p){return `${p.title}${p.subtitle?`<span>${p.subtitle}</span>`:""}`}
 function safeImage(img){img.addEventListener("error",()=>{const box=img.parentElement;img.remove();box.classList.add("image-missing");box.setAttribute("data-message","IMAGE NOT AVAILABLE")},{once:true})}
-function renderProjects(){
- canvas.innerHTML=projects.map((p,i)=>`<article class="canvas-item"><button type="button" data-project="${p.id}" aria-label="Open ${p.title} project"><p class="grid-number">${pad(i)}</p><div class="grid-frame"><div class="canvas-image"><img src="${thumb(p)}" alt="${p.coverAlt||p.title}" decoding="async"></div></div><div class="canvas-meta"><h2>${titleHTML(p)}</h2><p class="side">${p.category}<br>${p.year}</p><p class="grid-view">VIEW PROJECT →</p></div></button></article>`).join("");
- $("#mobile-projects").innerHTML=projects.map((p,i)=>`<article class="mobile-item"><div class="mobile-heading"><p>${pad(i)}</p><h2>${titleHTML(p)}</h2><p>${p.year}</p></div><button class="mobile-thumb" type="button" data-project="${p.id}" aria-label="Open ${p.title} project"><img src="${thumb(p)}" alt="${p.coverAlt||p.title}" loading="lazy" decoding="async"></button><p class="mobile-category">${p.category}</p></article>`).join("");
- $$(`img`,canvas).concat($$("#mobile-projects img")).forEach(safeImage);renderMinimap();renderArchive();
+// 작품은 공모전작/개인작 두 묶음으로 나뉩니다. projects.js의 group 값이 없으면 수상·참가 정보로 판단합니다.
+const GROUPS=[{key:"contest",ko:"공모전작",en:"COMPETITION WORKS"},{key:"personal",ko:"개인작",en:"PERSONAL WORKS"}];
+const groupOf=p=>p.group||((p.award||p.participation)?"contest":"personal");
+const inGroup=key=>projects.filter(p=>groupOf(p)===key);
+const STACK=[[6,4,-5],[38,16,4],[14,40,2],[44,50,-3],[4,62,5],[30,30,-2],[48,8,3],[20,58,-4]];
+function pageHTML(g,gi){
+ const list=inGroup(g.key);
+ return `<button type="button" class="book-page" data-group="${g.key}" aria-label="${g.ko} 파일 열기"><span class="page-no">${pad(gi)}</span><span class="page-title">${g.ko}<small>${g.en}</small></span><span class="page-stack">${list.map((p,i)=>{const [x,y,r]=STACK[i%STACK.length];return `<span class="stack-card" data-id="${p.id}" style="left:${x}%;top:${y}%;--r:${r}deg;z-index:${i+1}"><img src="${thumb(p)}" alt="" decoding="async"></span>`}).join("")}</span><span class="page-foot"><span>${String(list.length).padStart(2,"0")} WORKS</span><span class="page-open">OPEN FILE →</span></span></button>`;
 }
+function renderProjects(){
+ canvas.innerHTML=`<section class="book" id="book" aria-label="Works"><div class="book-inner"><div class="book-leaf"><div class="leaf-front">${pageHTML(GROUPS[0],0)}</div><div class="leaf-back" aria-hidden="true"><img src="images/kimheerin-logo.png" width="471" height="138" alt=""><span>VISUAL ARCHIVE</span></div></div><div class="book-right">${pageHTML(GROUPS[1],1)}</div><i class="book-spine" aria-hidden="true"></i></div><p class="book-hint">CLICK A PAGE TO OPEN THE FILE</p></section><section class="file" id="file" hidden></section>`;
+ $$("img",canvas).forEach(safeImage);renderMinimap();renderArchive();
+}
+let fileKey=null;
+function openFile(key){
+ const gi=GROUPS.findIndex(g=>g.key===key);if(gi<0)return;const g=GROUPS[gi],list=inGroup(key),file=$("#file");fileKey=key;hidePreview();
+ file.innerHTML=`<header class="file-head"><button type="button" class="file-back" data-file-close>← BACK TO BOOK</button><div class="file-tabs" role="tablist">${GROUPS.map(t=>`<button type="button" role="tab" aria-selected="${t.key===key}" class="file-tab${t.key===key?" active":""}" data-file-tab="${t.key}">${t.ko}<small>${String(inGroup(t.key).length).padStart(2,"0")}</small></button>`).join("")}</div></header><div class="file-body"><div class="file-label"><p>FILE ${pad(gi)}</p><h2>${g.ko}<span>${g.en}</span></h2><p>${String(list.length).padStart(2,"0")} WORKS</p></div><div class="file-pockets">${list.map((p,i)=>`<button type="button" class="pocket-item" data-project="${p.id}" aria-label="Open ${p.title} project" style="--i:${i};--r:${[-1.6,1.2,-.8,1.8,-1.2,.9][i%6]}deg"><span class="print"><img src="${thumb(p)}" alt="${p.coverAlt||p.title}" decoding="async"></span><span class="pocket"><span class="pocket-no">${pad(i)}</span><strong>${p.title}</strong><small>${p.category}<br>${p.date||p.year}</small>${p.award||p.participation?`<em>${p.award||p.participation}</em>`:""}<span class="pocket-view">VIEW PROJECT →</span></span></button>`).join("")}</div></div>`;
+ $$("img",file).forEach(safeImage);file.hidden=false;canvas.dataset.view="file";viewport.scrollTo({top:0});
+}
+function closeFile(){if(!fileKey)return;fileKey=null;$("#file").hidden=true;canvas.dataset.view="book";viewport.scrollTo({top:0});$(`.book-page`,canvas)?.focus({preventScroll:true})}
 function initialCamera(){camera={x:0,y:0,scale:1};world.style.transform="none"}
 function applyCamera(){world.style.transform=`translate3d(${camera.x}px,${camera.y}px,0) scale(${camera.scale})`;updateMinimap()}
 function clampScale(v){return Math.max(.22,Math.min(1.7,v))}
@@ -40,19 +55,19 @@ function finishIntro(immediate=false){
  clearTimeout(introTimer);introState="DISPERSING";intro.classList.remove("waiting");
  const complete=()=>{introState="READY";intro.hidden=true;document.body.classList.remove("intro-active");document.body.classList.add("ready");};
  if(immediate||matchMedia("(prefers-reduced-motion: reduce)").matches){complete();return}
- const cards=$$(".intro-card",pile),targets=$$(".canvas-image",canvas);
+ const cards=$$(".intro-card",pile),book=$("#book");
  // Preserve each print's current pose, including a click during its fall.
  const poses=cards.map(card=>({transform:getComputedStyle(card).transform,w:card.offsetWidth,h:card.offsetHeight}));
- intro.classList.add("dispersing");
+ // 책이 다 펼쳐진 상태에서 각 사진이 꽂힐 자리를 먼저 잰 뒤, 펼쳐지는 동작을 시작합니다.
+ const slots=cards.map((card,i)=>{const t=$(`.stack-card[data-id="${projects[i].id}"]`,canvas);if(!t)return null;const r=t.getBoundingClientRect();return {cx:r.left+r.width/2,cy:r.top+r.height/2,w:t.offsetWidth,h:t.offsetHeight,rot:parseFloat(t.style.getPropertyValue("--r"))||0}});
+ intro.classList.add("dispersing");book.classList.add("opening");
  const motions=cards.map((card,i)=>{
-   const pose=poses[i],target=targets[i],item=target.closest(".canvas-item");
-   const rect=target.getBoundingClientRect();
-   const x=rect.left-innerWidth/2;
-   const y=rect.top-innerHeight;
-   const sx=target.offsetWidth*camera.scale/pose.w,sy=target.offsetHeight*camera.scale/pose.h;
+   const pose=poses[i],slot=slots[i];if(!slot){card.style.opacity=0;return Promise.resolve()}
+   const x=slot.cx-innerWidth/2,y=slot.cy-innerHeight,sx=slot.w/pose.w,sy=slot.h/pose.h;
    card.style.animation="none";card.style.transformOrigin="0 0";
-   const end=`translate3d(${x}px,${y}px,0) rotate(0deg) scale(${sx},${sy})`;
-   const flight=card.animate([{transform:pose.transform},{transform:pose.transform+" scale(.97)",offset:.07},{transform:`translate3d(${x+(i%2?45:-45)}px,${y-35}px,0) rotate(${i%2?3:-3}deg) scale(${sx*1.08},${sy*1.08})`,offset:.48},{transform:end}],{duration:2300+i*60,easing:"cubic-bezier(.22,.65,.25,1)",fill:"forwards"});
+   const end=`translate3d(${x}px,${y}px,0) rotate(${slot.rot}deg) translate(${-slot.w/2}px,${-slot.h/2}px) scale(${sx},${sy})`;
+   const mid=`translate3d(${x+(i%2?45:-45)}px,${y-60}px,0) rotate(${i%2?4:-4}deg) translate(${-slot.w/2}px,${-slot.h/2}px) scale(${sx*1.1},${sy*1.1})`;
+   const flight=card.animate([{transform:pose.transform},{transform:pose.transform+" scale(.97)",offset:.07},{transform:mid,offset:.55},{transform:end}],{duration:2300+i*70,easing:"cubic-bezier(.22,.65,.25,1)",fill:"forwards"});
    return flight.finished.catch(()=>{});
  });
  Promise.all(motions).then(complete);
@@ -81,25 +96,9 @@ document.addEventListener("pointerover",e=>{const target=e.target.closest("[data
 document.addEventListener("pointerout",e=>{const target=e.target.closest("[data-project]");if(target&&!target.contains(e.relatedTarget))hidePreview()});
 renderProjects();initialCamera();beginIntro();
 intro.addEventListener("click",e=>{if(e.target!==skip)finishIntro(false)});skip.addEventListener("click",()=>finishIntro(false));
-// Measure unscaled frames: image scaling never changes the distance anchors.
-let proximityTimer=0,proximityFrame=0,pointer=null;
-const gridItems=$$(".canvas-item",canvas);
-function resetProximity(){pointer=null;clearTimeout(proximityTimer);gridItems.forEach(item=>{item.style.setProperty("--proximity-scale",1);item.style.setProperty("--proximity-opacity",1);item.style.zIndex="";item.classList.remove("grid-near")})}
-function updateProximity(){proximityFrame=0;if(!pointer)return;
- const distances=gridItems.map(item=>{const r=$(".grid-frame",item).getBoundingClientRect();return Math.hypot(pointer.x-r.left-r.width/2,pointer.y-r.top-r.height/2)});
- const nearest=Math.min(...distances);
- gridItems.forEach((item,i)=>{const d=distances[i],stops=[[0,1.45],[80,1.4],[180,1.25],[300,1],[450,.85],[650,.78]];let scale=.78;
- for(let n=1;n<stops.length;n++){if(d<=stops[n][0]){const [a,sa]=stops[n-1],[b,sb]=stops[n];const t=Math.max(0,(d-a)/(b-a));scale=sa+(sb-sa)*t;break}}
- item.style.setProperty("--proximity-scale",scale);item.style.setProperty("--proximity-opacity",d===nearest?1:.82);item.style.zIndex=d===nearest?"3":"1";item.classList.toggle("grid-near",d===nearest&&d<180);
- });
-}
-canvas.addEventListener("pointermove",e=>{if(introState!=="READY"||e.pointerType!=="mouse"||!matchMedia("(hover:hover) and (pointer:fine)").matches||matchMedia("(prefers-reduced-motion: reduce)").matches)return;pointer={x:e.clientX,y:e.clientY};clearTimeout(proximityTimer);proximityTimer=setTimeout(resetProximity,1600);if(!proximityFrame)proximityFrame=requestAnimationFrame(updateProximity)});
-canvas.addEventListener("pointerleave",resetProximity);viewport.addEventListener("scroll",resetProximity,{passive:true});
-canvas.addEventListener("focusin",e=>e.target.closest(".canvas-item")?.classList.add("grid-near"));canvas.addEventListener("focusout",resetProximity);
-addEventListener("blur",resetProximity);
-document.addEventListener("click",e=>{const projectEl=e.target.closest("[data-project]");if(projectEl){const p=projects.find(x=>x.id===projectEl.dataset.project);if(p)openProject(p);return}const panel=e.target.closest("[data-panel]");if(panel)openPanel(panel.dataset.panel);if(e.target.closest("[data-close-panel]"))closePanels();const filter=e.target.closest("[data-filter]");if(filter){$$("[data-filter]").forEach(b=>b.classList.toggle("active",b===filter));filterArchive(filter.dataset.filter)}const z=e.target.closest("[data-zoom]");if(z){if(z.dataset.zoom==="reset")initialCamera();else zoomAt(camera.scale*(z.dataset.zoom==="in"?1.18:.84))}});
+document.addEventListener("click",e=>{const g=e.target.closest("[data-group],[data-file-tab]");if(g&&introState==="READY"){openFile(g.dataset.group||g.dataset.fileTab);return}if(e.target.closest("[data-file-close]")){closeFile();return}const projectEl=e.target.closest("[data-project]");if(projectEl){const p=projects.find(x=>x.id===projectEl.dataset.project);if(p)openProject(p);return}const panel=e.target.closest("[data-panel]");if(panel)openPanel(panel.dataset.panel);if(e.target.closest("[data-close-panel]"))closePanels();const filter=e.target.closest("[data-filter]");if(filter){$$("[data-filter]").forEach(b=>b.classList.toggle("active",b===filter));filterArchive(filter.dataset.filter)}const z=e.target.closest("[data-zoom]");if(z){if(z.dataset.zoom==="reset")initialCamera();else zoomAt(camera.scale*(z.dataset.zoom==="in"?1.18:.84))}});
 overlayClose.addEventListener("click",closeProject);$("#minimap").addEventListener("click",initialCamera);
-addEventListener("keydown",e=>{if(e.key==="Escape"){if(!overlay.hidden)closeProject();else closePanels()}if(e.key==="Enter"||e.key===" "){if(introState!=="READY")finishIntro(false)}});
+addEventListener("keydown",e=>{if(e.key==="Escape"){if(!overlay.hidden)closeProject();else if($$(".side-panel:not([hidden])").length)closePanels();else closeFile()}if(e.key==="Enter"||e.key===" "){if(introState!=="READY")finishIntro(false)}});
 addEventListener("resize",()=>{updateMinimap()});
-const cursor=$("#cursor");addEventListener("pointermove",e=>{cursor.style.left=e.clientX+"px";cursor.style.top=e.clientY+"px";const view=!!e.target.closest("[data-project]");cursor.classList.toggle("view",view);cursor.querySelector("span").textContent=view?"VIEW":""});
+const cursor=$("#cursor");addEventListener("pointermove",e=>{cursor.style.left=e.clientX+"px";cursor.style.top=e.clientY+"px";const view=!!e.target.closest("[data-project],[data-group]");cursor.classList.toggle("view",view);cursor.querySelector("span").textContent=view?(e.target.closest("[data-group]")?"OPEN":"VIEW"):""});
 })();
